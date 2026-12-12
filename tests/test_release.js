@@ -54,10 +54,12 @@ function run() {
   });
 
   test('package scan: only the public community invite may stand in the documentation', () => {
-    const invite = '- **Discord** - `https://discord.gg/sv2WNwk2WZ` - questions\n';
+    const invite = '- **Discord** - `https://discord.gg/edwwzTbWBd` - questions\n';
     expectEq(scanOf({ 'BushidoPrivateRestore/docs/SUPPORT.md': invite }).hits.length, 0, 'the public invite in the docs');
+    expectEq(scanOf({ 'BushidoPrivateRestore/docs/SUPPORT.md': '- **Discord** - `https://discord.gg/Z2pBTcwMnF` - questions\n' }).hits.length, 0, 'the second permanent invite in the docs');
     expect(/Discord/.test(whats(scanOf({ 'BushidoPrivateRestore/Restore.lua': invite }))), 'not in code');
     expect(/Discord/.test(whats(scanOf({ 'BushidoPrivateRestore/docs/SUPPORT.md': 'https://discord.gg/someOtherInvite\n' }))), 'not another invite');
+    expect(/Discord/.test(whats(scanOf({ 'BushidoPrivateRestore/docs/SUPPORT.md': '- **Discord** - `https://discord.gg/sv2WNwk2WZ` - questions\n' }))), 'not the expired invite');
     expect(/Discord/.test(whats(scanOf({ 'BushidoPrivateRestore/docs/SUPPORT.md': 'https://discord.com/api/' + 'webhooks/1/abc\n' }))), 'never a webhook');
   });
 

@@ -434,7 +434,7 @@ const MUTANTS_RELEASE = [
   ['package scan', RELEASE_JS, 'a -dev version in a TOC may ship', '{ re: /^## Version:.*-(dev|RC)/i,', '{ re: /^## Version:.*-(RC)/i,', 'release'],
   ['package scan', RELEASE_JS, 'the proof label may stand anywhere', 'allow: (f, line) => /(Theme|Restore)\\.lua$/.test(f) && ', 'allow: (f, line) => true || ', 'release'],
   ['package scan', RELEASE_JS, 'only the first occurrence in a file is judged', 'for (const m of text.matchAll(every)) {', 'for (const m of [...text.matchAll(every)].slice(0, 1)) {', 'release'],
-  ['package scan', RELEASE_JS, 'any Discord invite may stand in the documentation', " && /https:\\/\\/discord\\.gg\\/sv2WNwk2WZ\\b/.test(line || '')", '', 'release'],
+  ['package scan', RELEASE_JS, 'any Discord invite may stand in the documentation', " && /https:\\/\\/discord\\.gg\\/(edwwzTbWBd|Z2pBTcwMnF)\\b/.test(line || '')", '', 'release'],
   ['package scan', RELEASE_JS, 'a proof document may ship', '[/FOREVER-PROOF|FOREVER-PREP|mutation-|', '[/FOREVER-PREP|mutation-|', 'release'],
   ['package scan', RELEASE_JS, 'a Forever backup snapshot name may ship', '{ re: /BANZAI-UI-Forever-Backups|forever-dev\\d+-\\d{8}/,', '{ re: /BANZAI-UI-Forever-Backups-never/,', 'release'],
   ['clients', RELEASE_JS, 'Retail is advertised as WoW Forever', "(n >= 16000 && n < 17000 ? 'forever' : 'mainline')", "(n >= 16000 ? 'forever' : 'mainline')", 'release'],

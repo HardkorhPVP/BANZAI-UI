@@ -11,7 +11,8 @@ BANZAI UI is **not supported by JiberishUI**. Please do not contact JiberishUI a
 ## Where
 
 - **Issue tracker** - `https://github.com/HardkorhPVP/BANZAI-UI/issues` - for reproducible bugs with the details below.
-- **Discord** - `https://discord.gg/sv2WNwk2WZ` - questions and quick help.
+- **Discord** - `https://discord.gg/edwwzTbWBd` - questions and quick help.
+- **Website** - `https://hardkorhpvp.cloud` - BANZAI UI - ElvUI: `https://hardkorhpvp.cloud/banzai/elvui/`.
 
 ## What to include
 

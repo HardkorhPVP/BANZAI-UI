@@ -12,7 +12,7 @@ Settings: **ElvUI options → BANZAI** or `/banzai`. Status: `/banzai status`. R
 
 > BANZAI UI grew out of a private restoration of the JiberishUI Shinto/Bushido look and is published with the permission Darren established with its original author. The original author does not endorse, support or maintain BANZAI UI; please do not contact JiberishUI about it.
 
-Credits: [BANZAI-UI-CREDITS.md](credits/BANZAI-UI-CREDITS.md) · Notices: [THIRD-PARTY-NOTICES.md](docs/banzai-ui/THIRD-PARTY-NOTICES.md). Issues: https://github.com/HardkorhPVP/BANZAI-UI/issues · Discord: https://discord.gg/sv2WNwk2WZ
+Credits: [BANZAI-UI-CREDITS.md](credits/BANZAI-UI-CREDITS.md) · Notices: [THIRD-PARTY-NOTICES.md](docs/banzai-ui/THIRD-PARTY-NOTICES.md). Issues: https://github.com/HardkorhPVP/BANZAI-UI/issues · Website: https://hardkorhpvp.cloud (BANZAI UI - ElvUI: https://hardkorhpvp.cloud/banzai/elvui/) · Discord: https://discord.gg/edwwzTbWBd
 
 ### Install
 
@@ -53,7 +53,9 @@ release is committed beside its notes in `release-notes/`.
 - **GitHub** - https://github.com/HardkorhPVP/BANZAI-UI/releases (the release asset `BANZAI-UI-<version>.zip`)
 - **CurseForge** - project 1793334
 - **WowUp** - follows the GitHub Release (Install from URL with this repository's address) or CurseForge
-- **Discord** - https://discord.gg/sv2WNwk2WZ for announcements and help
+- **Website** - https://hardkorhpvp.cloud (BANZAI UI - ElvUI: https://hardkorhpvp.cloud/banzai/elvui/; BANZAI UI -
+  EllesmereUI: https://hardkorhpvp.cloud/banzai/)
+- **Discord** - https://discord.gg/edwwzTbWBd for announcements and help
 
 GitHub and CurseForge carry the same file, byte for byte. BANZAI UI is no longer updated on Wago: the page
 there stops at 1.4.0.

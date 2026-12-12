@@ -95,8 +95,9 @@ const PATTERNS = [
   { re: /(\/Users\/|\/home\/|C:\/Users)/, what: 'an absolute user path' },
   { re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, what: 'an e-mail address', allow: (f) => /\/media\/fonts\/[^/]+\.txt$/.test(f) || /\/docs\//.test(f) }, // a font notice's own contact, or a support address in the user docs
   { re: /\bSFC\b|Dataverse/, what: 'SFC / Dataverse data' },
-  // (1.5.0: the project's public community invite - the one in the public README - may stand in the user documentation; nothing else of Discord)
-  { re: /discord\.gg\/|discord\.com\/(api\/webhooks|channels)|discordapp/i, what: 'private Discord data', allow: (f, line) => /\/docs\//.test(f) && /https:\/\/discord\.gg\/sv2WNwk2WZ\b/.test(line || '') && !/webhooks|channels|discordapp/i.test(line || '') },
+  // (1.5.0: the project's public community invite - the one in the public README - may stand in the user documentation; nothing else of Discord.
+  //  2026-12-12: the permanent invite edwwzTbWBd, or Z2pBTcwMnF (Darren 08:12 UTC, job BZB-20261212-175540-ELVD); sv2WNwk2WZ has expired)
+  { re: /discord\.gg\/|discord\.com\/(api\/webhooks|channels)|discordapp/i, what: 'private Discord data', allow: (f, line) => /\/docs\//.test(f) && /https:\/\/discord\.gg\/(edwwzTbWBd|Z2pBTcwMnF)\b/.test(line || '') && !/webhooks|channels|discordapp/i.test(line || '') },
   { re: /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_-]{30,}/, what: 'an API token, secret or access key' },
   { re: /Bushido-Private-Restoration-Backups|BANZAISLAND-Backups|predeploy-\d{8}/, what: 'a private backup path' },
   { re: /BANZAI-UI-Forever-Backups|forever-dev\d+-\d{8}/, what: 'a private backup path' },
