@@ -227,8 +227,14 @@ end
 function Health:Build()
 	local split = ns.Split and ns.Split.Session and ns.Split:Session() -- 1.3.0: the session's frame style
 	if split then
-		for _, def in ipairs(self.SPLIT_UNITS) do self:BuildFor(Health.SplitDef(def)) end
-		for _, def in ipairs(self.SPLIT_POWER) do self:BuildPower(Health.SplitDef(def)) end
+		-- 1.6.0-dev (part 3b): in a Shotokan layout the Player's value and percent are the Shotokan block's own (Shotokan.lua)
+		local shotokan = ns.Split.ShotokanPlayer and ns.Split:ShotokanPlayer()
+		for _, def in ipairs(self.SPLIT_UNITS) do
+			if not (shotokan and def.key == 'player') then self:BuildFor(Health.SplitDef(def)) end
+		end
+		for _, def in ipairs(self.SPLIT_POWER) do
+			if not (shotokan and def.key == 'player') then self:BuildPower(Health.SplitDef(def)) end
+		end
 	else
 		for _, def in ipairs(self.UNITS) do self:BuildFor(def) end
 	end

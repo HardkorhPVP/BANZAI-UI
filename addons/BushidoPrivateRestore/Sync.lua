@@ -422,8 +422,11 @@ local function Fail(key, message)
 	return false, message
 end
 
-function Sync:Apply()
+-- reason: what record.applied.reason says (1.6.0-dev part 3d: 'automatic setup'; by default 'character sync')
+function Sync:Apply(reason)
 	if InCombatLockdown() then return false, 'Not in combat.' end
+	local refused = ns.Conflicts and ns.Conflicts.Refused() -- 1.6.0-dev (part 3d): nothing is recorded or applied
+	if refused then return false, ns.Conflicts.Line(refused) end
 	local key = self.Key()
 	if not key then return false, 'ElvUI is not ready.' end
 	local record = Record(key)
@@ -449,7 +452,7 @@ function Sync:Apply()
 			local received, reason = self:Receive(master.config)
 			if not received then error(reason, 0) end
 		end
-		return ns.Restore:Apply('character sync', { reuse = true })
+		return ns.Restore:Apply(reason or 'character sync', { reuse = true })
 	end)
 	if not (ran and ok) then
 		-- not applied: its own BANZAI settings, fonts and layout back, nothing marked as synced
@@ -504,7 +507,7 @@ function Sync:Update()
 		version = master and master.version or ns.VERSION, schema = master and master.schema or self.SCHEMA }
 	record.applied.version = ns.VERSION
 	if self.lastError and self.lastError.key == key then self.lastError = nil end
-	if reload then StaticPopup_Show('BANZAI_RELOAD') end
+	if reload then ns.Restore:AskReload() end
 	return true, reload
 end
 

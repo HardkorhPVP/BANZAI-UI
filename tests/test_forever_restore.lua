@@ -188,7 +188,7 @@ test('prerequisites on WoW Forever: every one answers; each is checked against w
 	for _, item in ipairs(pre.items) do states[#states + 1] = item.name .. '=' .. item.state end
 	expectEq(table.concat(states, '; '), 'ElvUI=READY; ElvUI Libraries=READY; ElvUI Options=ON DEMAND; Banzai Art=READY; JiberishMedia=READY; mMediaTag & Tools=READY; Eltruism=READY; Jiberish Icons=READY; Details=READY; mMT Media Pack=READY', 'every component')
 	local lines = table.concat(ns.Restore:PreflightLines(), '\n')
-	expect(string.find(lines, 'BANZAI 1.5.3 (release) on WoW Forever 1.60.1 (build 70862, Interface 16001)', 1, true), 'headline')
+	expect(string.find(lines, 'BANZAI 1.6.0 (release) on WoW Forever 1.60.1 (build 70862, Interface 16001)', 1, true), 'headline')
 	expect(string.find(lines, 'Every required component is ready.', 1, true), 'ready')
 	local text = HK_Plain(ns.Options.ClientText())
 	expect(string.find(text, 'CLIENT   WoW Forever 1.60.1', 1, true), 'settings: client')
@@ -265,7 +265,7 @@ test('APPLY BANZAI on WoW Forever: the profile is written, adapted to the client
 	expectEq(ok, true, 'applied: ' .. prints())
 	expectEq(E.data:GetCurrentProfile(), NAME, 'the Banzai profile is active')
 	expectEq(HK_POPUPS[#HK_POPUPS], 'BANZAI_RELOAD', 'reload prompt')
-	expectEq(record().applied.version, '1.5.3', 'version recorded')
+	expectEq(record().applied.version, '1.6.0', 'version recorded')
 	expectEq(record().layer, T.LAYER, 'layer recorded')
 	-- the client adapter: the pet battle condition is gone from every bar
 	expectEq(profile().actionbar.bar1.visibility, 'show\n', 'bar 1 (the historical line break is not the adapter\'s to remove)')
@@ -289,7 +289,7 @@ test('APPLY BANZAI on WoW Forever: the profile is written, adapted to the client
 	-- the report
 	local report = BushidoPrivateRestoreDB.client.report
 	expectEq(report.flavor, 'FOREVER', 'report flavor')
-	expectEq(report.version, '1.5.3', 'report version')
+	expectEq(report.version, '1.6.0', 'report version')
 	expectEq(report.client, 'WoW Forever 1.60.1 (build 70862, Interface 16001)', 'report client')
 	expectEq(#report.changes, 4, 'four settings adapted')
 	expectEq(report.changes[1].path, 'actionbar.bar1.visibility', 'first')
@@ -336,7 +336,7 @@ test('the client report names what this client does not register - and rewrites 
 	expect(string.find(text, 'not on WoW Forever, so left out', 1, true), 'what is left out')
 	HK_PRINTS = {}
 	ns.Restore:Status()
-	expect(string.find(HK_PRINTS[1], 'BANZAI 1.5.3 (release; WoW Forever 1.60.1 (build 70862, Interface 16001); profile source 624839aa)', 1, true), 'status: ' .. tostring(HK_PRINTS[1]))
+	expect(string.find(HK_PRINTS[1], 'BANZAI 1.6.0 (release; WoW Forever 1.60.1 (build 70862, Interface 16001); profile source 624839aa)', 1, true), 'status: ' .. tostring(HK_PRINTS[1]))
 	expect(string.find(prints(), 'talent tree layout: DPS (Feral Combat)', 1, true), 'status names the tree and selected layout')
 end)
 
@@ -361,6 +361,48 @@ test('a later write of the shared profile stays adapted (the character layer at 
 	expectEq(#BushidoPrivateRestoreDB.client.report.changes, 6, 'and reported')
 	ns.Restore:OnAddonLoaded()
 	expectEq(#BushidoPrivateRestoreDB.client.report.changes, 6, 'once')
+end)
+
+test('1.6.0 (part 3e) a Shotokan layout on WoW Forever: the ElvUI side is the Shotokan Player\'s (as on Retail), and BANZAI CLASSIC gives the profile back exactly', function()
+	local R = ns.Restore
+	R:SetFrameStyle('CLASSIC')
+	local classic = T.Serialize(profile())
+	local lines = R:FrameCommand('shotokansplit')
+	expectEq(settings.frameStyle, 'SHOTOKANSPLIT', 'the choice')
+	expect(not string.find(table.concat(lines, '\n'), 'BANZAI SPLIT there', 1, true), 'no "runs as BANZAI SPLIT" any more')
+	expectEq(R.LayerStyle(), 'SHOTOKANSPLIT', 'written as the Shotokan layout')
+	local opts = R:LayerOptions()
+	expectEq(opts.frameStyle .. ' ' .. tostring(opts.shotokanLayout), 'SHOTOKANSPLIT ' .. tostring(T.SHOTOKAN.version), 'the Shotokan layer\'s options')
+	local mark = profile().unitframe.units.player.customTexts['b-SplitName']
+	expectEq(tostring(mark and mark.banzaiSplit) .. ' ' .. tostring(mark and mark.banzaiShotokan), 'true true', 'the split marker with the Shotokan Player')
+	R:SetFrameStyle('CLASSIC')
+	expectEq(T.Serialize(profile()), classic, 'BANZAI CLASSIC: exactly the profile before')
+	settings.frameStyle = nil
+end)
+
+-- 1.6.0 (part 3e): /banzai forever says what of 1.6.0 runs on this client, and the bundled BanzaiSland
+test('1.6.0 (part 3e) /banzai forever: every 1.6.0 feature on or off on WoW Forever, the resource bar by class and talent tree, and BanzaiSland through BanzaiSlandAPI', function()
+	local R = ns.Restore
+	local api = BanzaiSlandAPI
+	BanzaiSlandAPI = nil
+	local text = table.concat(R:ClientReport(), '\n')
+	expect(string.find(text, '1.6.0 features on WoW Forever:', 1, true), 'the section: ' .. text)
+	for _, needle in ipairs({ 'class resource bar: ', 'player bars (health colour, fill, frame art): ', 'Shotokan / Shotokan Ghost / Shotokan Split: ', 'target visibility (rings, plate size, fading, plate height, arena rings): ',
+		'meters (BANZAI Weave, reset on a new instance / arena round, extra windows): ', 'automatic setup once per character: ON - only when every required component is ready', 'Retail-only and left out here' }) do
+		expect(string.find(text, needle, 1, true), 'listed: ' .. needle)
+	end
+	expect(string.find(text, 'BanzaiSland: not loaded - it comes with BANZAI UI as the BanzaiSland folder', 1, true), 'BanzaiSland missing: said how to get it')
+	-- BanzaiSland 1.1.0 (the bundled copy) hosting the launcher
+	local hosted = true
+	BanzaiSlandAPI = { version = 1, addonVersion = '1.1.0', GetAddonVersion = function() return '1.1.0' end,
+		IsAddonVersionAtLeast = function(v) return v == '1.1.0' or v == '1.0.1' end, HostsBanzaiLauncher = function() return hosted end }
+	expectEq(R:BanzaiSlandLine(), 'BanzaiSland 1.1.0: loaded; it hosts the BANZAI launcher (its BANZAI half opens these settings)', 'the bundled copy, hosting')
+	hosted = false
+	expect(string.find(R:BanzaiSlandLine(), 'its wordmark is not shown: BANZAI\'s own wordmark stays', 1, true), 'not hosting: BANZAI\'s wordmark')
+	-- an older copy (1.0.1 names no addon version and has no version calls)
+	BanzaiSlandAPI = { version = 1 }
+	expect(string.find(R:BanzaiSlandLine(), 'BanzaiSland older than 1.1.0: loaded - older than the 1.1.0 BANZAI UI brings', 1, true), 'an older copy: ' .. R:BanzaiSlandLine())
+	BanzaiSlandAPI = api
 end)
 
 test('RESTORE PRE-BANZAI on WoW Forever: the character is exactly as it was before Banzai', function()
@@ -457,7 +499,7 @@ test('the settings open on WoW Forever and name the release and the client', fun
 	ns.Options.Insert()
 	local page = E.Options.args.banzai
 	expectEq(type(page), 'table', 'the BANZAI page')
-	expect(string.find(HK_Plain(page.args.brand.name()), 'BANZAI 1.5.3', 1, true), 'brand version')
+	expect(string.find(HK_Plain(page.args.brand.name()), 'BANZAI 1.6.0', 1, true), 'brand version')
 	expect(string.find(HK_Plain(page.args.brand.name()), 'release', 1, true), 'brand channel')
 	expect(not string.find(HK_Plain(page.args.brand.name()), 'PROOF', 1, true), 'no proof label')
 
@@ -467,7 +509,7 @@ test('the settings open on WoW Forever and name the release and the client', fun
 
 	HK_PRINTS = {}
 	SlashCmdList.BANZAI('')
-	expect(string.find(HK_PRINTS[1], 'BANZAI 1.5.3 (release, WoW Forever 1.60.1', 1, true), '/banzai: ' .. tostring(HK_PRINTS[1]))
+	expect(string.find(HK_PRINTS[1], 'BANZAI 1.6.0 (release, WoW Forever 1.60.1', 1, true), '/banzai: ' .. tostring(HK_PRINTS[1]))
 end)
 
 test('Banzai never touches gameplay data on WoW Forever either', function()
@@ -658,7 +700,7 @@ test('status: /banzai status and /banzai forever list the window skins and the c
 	HK_PRINTS = {}
 	SlashCmdList.BANZAI('status')
 	local text = prints()
-	expect(string.find(text, 'BANZAI 1.5.3 (release; WoW Forever', 1, true), 'the whole-product version')
+	expect(string.find(text, 'BANZAI 1.6.0 (release; WoW Forever', 1, true), 'the whole-product version')
 	expect(string.find(text, 'window skin - Blizzard Windows: on - Character SKINNED 1', 1, true), 'window skins: ' .. text)
 	expect(string.find(text, 'chat windows: General in the BANZAI CHAT frame; docked by BANZAI: Loot / Trade', 1, true), 'chat arrangement')
 	local report = table.concat(ns.Restore:ClientReport(), '\n')
@@ -706,9 +748,9 @@ test('settings: BANZAI > APPEARANCE > WINDOW SKINS has the six switches, each on
 	expect(string.find(status, 'Chat windows: General in the BANZAI CHAT frame', 1, true), 'chat status')
 	expect(string.find(HK_Plain(section.args.info.name), 'BANZAI skins existing windows; it does not replace them.', 1, true), 'the contract is said on the page')
 	-- the whole-product version: HOME, ABOUT, the brand line
-	expect(string.find(HK_Plain(page.args.home.args.status.name()), 'VERSION   BANZAI 1.5.3   release', 1, true), 'HOME')
-	expect(string.find(HK_Plain(page.args.about.args.version.name), 'Version 1.5.3', 1, true), 'ABOUT')
-	expect(string.find(HK_Plain(page.args.brand.name()), 'BANZAI 1.5.3', 1, true), 'brand')
+	expect(string.find(HK_Plain(page.args.home.args.status.name()), 'VERSION   BANZAI 1.6.0   release', 1, true), 'HOME')
+	expect(string.find(HK_Plain(page.args.about.args.version.name), 'Version 1.6.0', 1, true), 'ABOUT')
+	expect(string.find(HK_Plain(page.args.brand.name()), 'BANZAI 1.6.0', 1, true), 'brand')
 	expectEq(#HK_GAMEPLAY_CALLS, 0, 'no gameplay call anywhere in dev3\'s Restore side')
 end)
 

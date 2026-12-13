@@ -232,7 +232,7 @@ end
 local SHOJUMARU = 'Interface\\AddOns\\BushidoPrivateCompat\\media\\fonts\\Shojumaru-Regular.ttf'
 
 test('1.5.3 Banzai Art builds on Retail with the header labels and no error; the version is the private proof\'s', function()
-	expectEq(Theme.VERSION, '1.5.3', 'version')
+	expectEq(Theme.VERSION, '1.6.0', 'version')
 	expectEq(Theme.CHANNEL, 'release', 'a release')
 	expect(Header ~= nil and BanzaiCompat.Header == Header, 'the header labels are reachable through BanzaiCompat')
 	expectEq(Header.Available(), true, 'used on Retail / Midnight')

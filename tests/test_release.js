@@ -9,6 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const release = require('../tools/release');
 const publish = require('../tools/publish');
+const banzaisland = require('../tools/lib/banzaisland');
 
 function run() {
   const results = [];
@@ -38,6 +39,23 @@ function run() {
     expect(/private proof label/.test(whats(scanOf({ 'BushidoPrivateRestore/docs/README.md': 'PRIVATE PROOF\n' }))), 'in the documentation');
     // every occurrence is judged, not only the first
     expect(/private proof label/.test(whats(scanOf({ 'BushidoPrivateRestore/Restore.lua': line + "Print('PRIVATE PROOF')\n" }))), 'a second occurrence in the same file');
+  });
+
+  test('1.6.0 (part 3e) package scan: the vendored BanzaiSland notices are allowed on their exact paths only', () => {
+    const notice = 'usually C:\\WINDOWS\\Fonts\ncontact: someone@example.com\n';
+    const bsl = scanOf({ 'BanzaiSland/Media/Banzai/Fonts/OFL.txt': notice, 'BanzaiSland/CHANGELOG.md': '- Discord: https://discord.gg/edwwzTbWBd\n',
+      'BanzaiSland/Media/Banzai/Identity/class-provenance.json': '{ "about": "Public provenance" }\n' });
+    expectEq(bsl.hits.length, 0, 'the bundle notices: ' + whats(bsl));
+    expectEq(bsl.allowed.length, 4, 'and each is recorded as an allowance');
+    // the same content anywhere else is still refused
+    for (const file of ['BanzaiSland/Fonts/OFL.txt', 'BanzaiSland/Media/Banzai/Fonts/x.lua', 'Other/Media/Banzai/Fonts/OFL.txt', 'BushidoPrivateCompat/Fonts/OFL.txt']) {
+      expect(scanOf({ [file]: notice }).hits.length === 2, file + ' keeps both hits');
+    }
+    expect(/private Discord/.test(whats(scanOf({ 'BanzaiSland/README.md': 'https://discord.gg/edwwzTbWBd\n' }))), 'the invite elsewhere in BanzaiSland');
+    expect(/private Discord/.test(whats(scanOf({ 'BanzaiSland/CHANGELOG.md': 'https://discord.gg/sv2WNwk2WZ\n' }))), 'an expired invite in its changelog');
+    for (const file of ['BanzaiSland/class-provenance.json', 'BanzaiSland/Media/Banzai/Identity/sources-provenance.json', 'BushidoPrivateCompat/media/BanzaiIdentity/class-provenance.json']) {
+      expect(/identity source manifest/.test(whats(scanOf({ [file]: '{}\n' }))), file + ' is refused');
+    }
   });
 
   test('package scan: development and private material never ships', () => {
@@ -72,6 +90,9 @@ function run() {
     expectEq(publish.patchOf(120105), '12.1.5', 'Retail patch');
     expectEq(publish.patchOf(16001), '1.60.1', 'Forever patch');
     expectEq(publish.CURSE_TYPE.mainline + '/' + publish.CURSE_TYPE.forever, '517/88568', 'CurseForge game-version types');
+    // 1.6.0-dev (part 3d): two Retail interfaces - both kept (each a CurseForge game version), the live one first
+    expectEq(JSON.stringify(release.CLIENTS([16001, 120105, 120107])), JSON.stringify([{ flavor: 'mainline', interface: 120107 }, { flavor: 'mainline', interface: 120105 }, { flavor: 'forever', interface: 16001 }]), 'Retail first, its newest interface first');
+    expectEq(publish.patchOf(120107), '12.1.7', 'the live Retail patch');
   });
 
   test('the two TOCs: one release version, both clients, the project IDs, no game-type restriction', () => {
@@ -80,7 +101,7 @@ function run() {
     expectEq(field(tocs[0], 'Version'), field(tocs[1], 'Version'), 'one version');
     expect(/^\d+\.\d+\.\d+(-dev\d+)?$/.test(field(tocs[0], 'Version')), 'a version label');
     for (const toc of tocs) {
-      expectEq(field(toc, 'Interface'), '120105, 16001', 'Retail and WoW Forever in one TOC');
+      expectEq(field(toc, 'Interface'), '120107, 120105, 16001', 'Retail 12.1.7 (live) and 12.1.5, and WoW Forever, in one TOC (1.6.0-dev part 3d)');
       expectEq(field(toc, 'X-Curse-Project-ID'), '1793334', 'CurseForge project');
       expect(!/AllowLoadGameType|ExcludeLoadGameType/.test(toc), 'no game-type restriction');
     }
@@ -112,6 +133,63 @@ function run() {
     const steps = workflow.replace(/\r\n/g, '\n').split(/\n      - /);
     const releaseStep = steps.findIndex((s) => s.includes('gh release create'));
     for (const step of steps.slice(0, releaseStep)) expect(!/secrets\.CF_API_KEY/.test(step) || /continue-on-error: true/.test(step), 'no step before the GitHub Release can fail on CurseForge');
+  });
+
+  // 1.6.0 (part 3e): BanzaiSland, bundled as its own folder - byte for byte the BanzaiSland release tree's bundle copy
+  test('BanzaiSland bundle: vendor/BanzaiSland is exactly its manifest (BanzaiSland 1.1.0, a470dd2: every file\'s size and SHA-256, nothing more, nothing less)', () => {
+    const manifest = banzaisland.readManifest();
+    expectEq(manifest.version + ' ' + manifest.source.commit.slice(0, 7) + ' ' + manifest.folder, '1.1.0 a470dd2 BanzaiSland', 'the release tree\'s 1.1.0 bundle');
+    expectEq(banzaisland.treeHash(manifest.files), manifest.treeSha256, 'the manifest\'s own tree hash');
+    const result = banzaisland.verify();
+    expectEq(result.problems.join('; '), '', 'no difference');
+    expectEq(result.files, manifest.files.length, 'every file');
+    expectEq(result.files, 169, '169 files');
+    // the vendored files keep their bytes in git: no line-ending conversion for that folder (core.autocrlf, text=auto)
+    const attributes = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
+    expect(/^vendor\/BanzaiSland\/\*\* -text -eol$/m.test(attributes), 'stored and checked out exactly as it is');
+    // the build and the package check it: the builder copies it, the packager zips it as its own folder
+    expect(/banzaisland\.assertVendored\(\)/.test(fs.readFileSync(path.join(ROOT, 'tools', 'build.js'), 'utf8')), 'the build checks before it copies');
+    expectEq(release.BUNDLED.join(','), 'BanzaiSland', 'the package bundles BanzaiSland');
+    expectEq(release.ADDONS.join(','), 'BushidoPrivateCompat,BushidoPrivateRestore', 'next to the two BANZAI addons (whose version and interfaces are checked)');
+  });
+
+  test('BanzaiSland bundle: a changed, added or missing file is refused', () => {
+    const manifest = banzaisland.readManifest();
+    const files = new Map(manifest.files.map((m) => [m.path.replace(/^BanzaiSland\//, ''), fs.readFileSync(path.join(banzaisland.VENDOR, m.path.replace(/^BanzaiSland\//, '')))]));
+    expect(banzaisland.verify(files, manifest).ok, 'the vendored files as a map: accepted');
+    const first = manifest.files[0].path.replace(/^BanzaiSland\//, '');
+    const changed = new Map(files); changed.set(first, Buffer.concat([files.get(first), Buffer.from(' ')]));
+    expect(/changed: /.test(banzaisland.verify(changed, manifest).problems.join(';')), 'a changed file');
+    // a checkout that turned LF into CRLF (core.autocrlf on Windows, without the -text rule) must be refused
+    const crlf = new Map(files); const lua = [...files.keys()].find((k) => /\.lua$/.test(k) && files.get(k).includes('\n') && !files.get(k).includes('\r\n'));
+    crlf.set(lua, Buffer.from(files.get(lua).toString('latin1').replace(/\n/g, '\r\n'), 'latin1'));
+    expect(/changed: /.test(banzaisland.verify(crlf, manifest).problems.join(';')), 'a line-ending conversion is a change');
+    const extra = new Map(files); extra.set('Extra.lua', Buffer.from('x'));
+    expect(/extra file: Extra\.lua/.test(banzaisland.verify(extra, manifest).problems.join(';')), 'an added file');
+    const missing = new Map(files); missing.delete(first);
+    expect(/missing: /.test(banzaisland.verify(missing, manifest).problems.join(';')), 'a missing file');
+  });
+
+  test('BanzaiSland bundle: its TOCs name the same clients as BANZAI\'s, and the BANZAI TOCs load it first when present (OptionalDeps)', () => {
+    const toc = fs.readFileSync(path.join(banzaisland.VENDOR, 'BanzaiSland_Mainline.toc'), 'utf8');
+    expectEq(((toc.match(/^## Interface:\s*(.+)$/m) || [])[1] || '').trim(), '120107, 120105, 16001', 'Retail 12.1.7, 12.1.5 and WoW Forever');
+    expectEq(((toc.match(/^## Version:\s*(.+)$/m) || [])[1] || '').trim(), '1.1.0', 'BanzaiSland 1.1.0');
+    for (const a of ['BushidoPrivateCompat', 'BushidoPrivateRestore']) {
+      const own = fs.readFileSync(path.join(ROOT, 'addons', a, a + '.toc'), 'utf8');
+      expect(/^## OptionalDeps:.*\bBanzaiSland\b/m.test(own), a + ': BanzaiSland loads first when it is there');
+      expect(!/^## Dependencies:.*BanzaiSland/m.test(own), a + ': never required');
+    }
+  });
+
+  test('package: a built release has three folders - BanzaiSland, BushidoPrivateCompat, BushidoPrivateRestore - and the dual-client TOC', () => {
+    const version = (fs.readFileSync(path.join(ROOT, 'addons', 'BushidoPrivateRestore', 'BushidoPrivateRestore.toc'), 'utf8').match(/## Version: (\S+)/) || [])[1];
+    const audit = path.join(ROOT, 'release', 'release-audit-' + version + '.json');
+    if (!fs.existsSync(audit)) return; // (no package built yet in this checkout: tools/release.js writes it)
+    const record = JSON.parse(fs.readFileSync(audit, 'utf8'));
+    expectEq(record.folders.join(','), 'BanzaiSland,BushidoPrivateCompat,BushidoPrivateRestore', 'three folders');
+    expectEq(record.bundled[0].name + ' ' + record.bundled[0].version + ' ' + record.bundled[0].files, 'BanzaiSland 1.1.0 169', 'BanzaiSland 1.1.0, all 169 files');
+    expectEq(record.clients.map((c) => c.flavor + ':' + c.interface).join(','), 'mainline:120107,mainline:120105,forever:16001', 'one download for Retail and WoW Forever');
+    expectEq(record.scan.clean, true, 'the public-content scan passed');
   });
 
   const failed = results.filter((r) => !r.ok);

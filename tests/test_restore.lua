@@ -100,7 +100,12 @@ test('mover mirroring is exact', function()
 	expectEq(T.MirrorMover('garbage'), 'garbage', 'unknown format unchanged')
 end)
 
-test('first login applies nothing by itself (public release: AUTO_APPLY is empty); APPLY BANZAI applies once', function()
+-- 1.6.0-dev (part 3d): this suite keeps the 1.5.3 behaviour - the automatic setup switched off (/banzai autoapply off),
+-- so a login applies nothing by itself. The automatic setup on (its default) is tests/test_setup.lua.
+BushidoPrivateRestoreDB = BushidoPrivateRestoreDB or {}
+BushidoPrivateRestoreDB.autoApply = false
+
+test('first login with the automatic setup off applies nothing by itself; APPLY BANZAI applies once', function()
 	HK_Fire('PLAYER_ENTERING_WORLD', true, false)
 	HK_RunTimers()
 	expectEq(E.data:GetCurrentProfile() ~= NAME, true, 'ElvUI profile untouched at login')
@@ -110,7 +115,7 @@ test('first login applies nothing by itself (public release: AUTO_APPLY is empty
 	expectEq(E.data:GetCurrentProfile(), NAME, 'ElvUI profile switched')
 	expectEq(HK_POPUPS[#HK_POPUPS], 'BANZAI_RELOAD', 'reload prompt')
 	expectEq(record().layer, T.LAYER, "Banzai layer " .. T.LAYER .. " recorded")
-	expectEq(record().applied.version, '1.5.3', 'version recorded')
+	expectEq(record().applied.version, '1.6.0', 'version recorded')
 end)
 
 test('existing ElvUI profiles are untouched; previous state recorded', function()
@@ -400,8 +405,9 @@ test('BANZAI options 1.0.0: one settings app - logo, UI BY HARDKORH and the vers
 	expect(string.find(HK_Plain(page.name), 'BANZAI', 1, true), 'left navigation entry BANZAI')
 	expectEq(page.order, 6, 'plugin section')
 	expectEq(page.childGroups, 'tree', 'the pages listed on the left, the page on the right (Eltruism\'s arrangement)')
-	local keys = { 'home', 'appearance', 'unitframes', 'pvp', 'actionbars', 'layout', 'sync', 'components', 'tooltips', 'afk', 'backup', 'about' }
-	local names = { 'HOME', 'APPEARANCE', 'UNIT FRAMES', 'PVP', 'ACTION BARS', 'LAYOUT', 'CHARACTER SYNC', 'COMPONENTS', 'TOOLTIPS', 'AFK SCREEN', 'BACKUP & RESTORE', 'ABOUT' }
+	-- (1.6.0-dev: CLASS RESOURCE, the EllesmereUI edition's page, between UNIT FRAMES and PVP - thirteen pages)
+	local keys = { 'home', 'appearance', 'unitframes', 'resource', 'pvp', 'actionbars', 'layout', 'sync', 'components', 'tooltips', 'afk', 'backup', 'about' }
+	local names = { 'HOME', 'APPEARANCE', 'UNIT FRAMES', 'CLASS RESOURCE', 'PVP', 'ACTION BARS', 'LAYOUT', 'CHARACTER SYNC', 'COMPONENTS', 'TOOLTIPS', 'AFK SCREEN', 'BACKUP & RESTORE', 'ABOUT' }
 	local last = 0
 	for i, key in ipairs(keys) do
 		local g = page.args[key]
@@ -413,15 +419,15 @@ test('BANZAI options 1.0.0: one settings app - logo, UI BY HARDKORH and the vers
 	end
 	local groups = 0
 	for _, v in pairs(page.args) do if v.type == 'group' then groups = groups + 1 end end
-	expectEq(groups, 12, 'twelve pages, nothing else in the list')
+	expectEq(groups, 13, 'thirteen pages, nothing else in the list')
 	expect(string.find(page.args.brand.image(), 'BanzaiLogo', 1, true), 'Banzai logo above the list')
 	local brand = HK_Plain(page.args.brand.name())
 	expect(string.find(brand, 'UI BY HARDKORH', 1, true), 'UI BY HARDKORH')
-	expect(string.find(brand, 'BANZAI 1.5.3', 1, true), 'version in the GUI')
+	expect(string.find(brand, 'BANZAI 1.6.0', 1, true), 'version in the GUI')
 	expect(string.find(brand, 'release', 1, true) and not string.find(brand, 'PROOF', 1, true), 'the channel: a release, no proof label')
-	expect(string.find(HK_Plain(page.args.home.args.header.name), 'BANZAI 1.5.3', 1, true), 'version on HOME')
+	expect(string.find(HK_Plain(page.args.home.args.header.name), 'BANZAI 1.6.0', 1, true), 'version on HOME')
 	local home = HK_Plain(page.args.home.args.status.name())
-	for _, needle in ipairs({ 'BANZAI 1.5.3', 'Darrensdrood - Stormrage', 'Druid', 'Feral', 'SPEC ROLE   DPS', NAME, 'ACTIVE', 'CHARACTER SYNC', 'BANZAI MASTER', 'COMPONENTS' }) do
+	for _, needle in ipairs({ 'BANZAI 1.6.0', 'Darrensdrood - Stormrage', 'Druid', 'Feral', 'SPEC ROLE   DPS', NAME, 'ACTIVE', 'CHARACTER SYNC', 'BANZAI MASTER', 'COMPONENTS' }) do
 		expect(string.find(home, needle, 1, true), 'HOME shows ' .. needle)
 	end
 	expectEq(Find(page.args.home, 'apply').type, 'execute', 'Apply / repair')
@@ -510,7 +516,7 @@ test('BANZAI options 1.0.0: one settings app - logo, UI BY HARDKORH and the vers
 	-- CHARACTER SYNC: status cards and buttons, no console dump
 	local sync = SyncCards()
 	expectEq(page.args.sync.childGroups, 'tab', '1.0.1: STATUS / WHAT SYNCS / DIAGNOSTICS')
-	expect(string.find(HK_Plain(page.args.sync.args.header.name()), 'BANZAI 1.5.3', 1, true), 'the version on CHARACTER SYNC')
+	expect(string.find(HK_Plain(page.args.sync.args.header.name()), 'BANZAI 1.6.0', 1, true), 'the version on CHARACTER SYNC')
 	for _, card in ipairs({ 'this', 'master', 'version', 'synced', 'owned', 'never', 'components', 'characters' }) do
 		expectEq(sync[card].type, 'group', 'card ' .. card)
 		expectEq(sync[card].inline, true, card .. ' drawn as a card')
@@ -528,7 +534,7 @@ test('BANZAI options 1.0.0: one settings app - logo, UI BY HARDKORH and the vers
 		expect(string.find(plan, needle, 1, true), 'synced: ' .. needle)
 	end
 	expectEq(Find(page.args.backup, 'restore').disabled(), false, 'restore available')
-	expect(string.find(HK_Plain(page.args.backup.args.snapshot.args.status.name()), 'Banzai 1.5.3 applied', 1, true), 'current snapshot')
+	expect(string.find(HK_Plain(page.args.backup.args.snapshot.args.status.name()), 'Banzai 1.6.0 applied', 1, true), 'current snapshot')
 end)
 
 test('BANZAI options: 0.4.0 settings write the Banzai profile and the art settings', function()
@@ -789,10 +795,10 @@ test('upgrade from 0.3.0 at addon load: used on this login, no reload prompt', f
 	expectEq(ns.Restore:OnLogin(), true, 'completed after login')
 	expectEq(HK_DetailsWindow2.libwindow.x, -29.995, 'Details composition')
 	expectEq(r.layer, T.LAYER, 'layer recorded')
-	expectEq(r.applied.version, '1.5.3', 'version recorded')
+	expectEq(r.applied.version, '1.6.0', 'version recorded')
 	expectEq(r.previous.elvProfile, 'HARDKORHUI', 'original previous profile kept for rollback')
 	expectEq(#HK_POPUPS, 0, 'no reload needed')
-	expect(string.find(table.concat(HK_PRINTS, '\n'), 'updated to BANZAI 1.5.3', 1, true), 'update reported in chat')
+	expect(string.find(table.concat(HK_PRINTS, '\n'), 'updated to BANZAI 1.6.0', 1, true), 'update reported in chat')
 	expectEq(ns.Restore:OnLogin(), nil, 'runs once')
 end)
 
@@ -834,7 +840,7 @@ test('upgrade from 0.4.0 at addon load: smooth bars, cooldown bars off, action b
 	expectEq(p.darrenTweak, 'kept', 'unrelated keys kept')
 	expectEq(ns.Restore:OnLogin(), true, 'completed after login')
 	expectEq(r.layer, T.LAYER, 'current layer')
-	expectEq(r.applied.version, '1.5.3', 'version')
+	expectEq(r.applied.version, '1.6.0', 'version')
 	expectEq(#HK_POPUPS, 0, 'no reload needed')
 	expectEq(r.previous.minimapButton.y, MBB_Y, 'rollback record kept')
 end)
@@ -917,7 +923,7 @@ test('/banzai opens the BANZAI options on HOME; status shows BANZAI 1.2.1; /bush
 	HK_PRINTS = {}
 	SlashCmdList.BANZAI('status')
 	local text = table.concat(HK_PRINTS, '\n')
-	expect(string.find(text, 'BANZAI 1.5.3', 1, true), 'status reports BANZAI 1.5.1')
+	expect(string.find(text, 'BANZAI 1.6.0', 1, true), 'status reports BANZAI 1.5.1')
 	expect(string.find(text, 'Player / Target / Focus / Target-of-Target 50% of Bushido\'s width, AFK screen: Banzai, tooltip theme: BANZAI', 1, true), '1.0.0 state reported')
 	expect(string.find(text, 'spec role: DPS (Feral), frame layout in use: DPS', 1, true), 'role reported')
 	expect(string.find(text, 'character sync: ', 1, true), 'sync state reported')
@@ -926,7 +932,7 @@ test('/banzai opens the BANZAI options on HOME; status shows BANZAI 1.2.1; /bush
 	expect(string.find(text, 'target cooldown bars (ElvUI 2 + 4): off', 1, true), 'cooldown bars reported')
 	expect(string.find(text, 'Banzai tracker: on', 1, true), 'tracker state reported')
 	expect(string.find(text, 'all present', 1, true), 'status-bar textures reported present')
-	expectEq(StaticPopupDialogs.BANZAI_RELOAD.text:find('1.5.3', 1, true) ~= nil, true, 'reload dialog names 1.5.3')
+	expectEq(StaticPopupDialogs.BANZAI_RELOAD.text:find('1.6.0', 1, true) ~= nil, true, 'reload dialog names 1.6.0')
 end)
 
 ---------------------------------------------------------------------------
@@ -1108,7 +1114,7 @@ test('character sync: BANZAI MASTER captured, alt applied with its backup, visua
 	expectEq(m.class, 'Druid', 'class')
 	expectEq(m.spec, 'Feral', 'spec')
 	expectEq(m.role, 'DPS', 'role')
-	expectEq(m.version, '1.5.3', 'Banzai version')
+	expectEq(m.version, '1.6.0', 'Banzai version')
 	expectEq(m.schema, ns.Sync.SCHEMA, 'configuration schema')
 	expectEq(m.specID, 103, 'spec id')
 	expectEq(m.revision, 1, 'configuration #1')
@@ -1119,7 +1125,7 @@ test('character sync: BANZAI MASTER captured, alt applied with its backup, visua
 	S:Capture()
 	expectEq(m.revision, 1, 'nothing changed: same revision')
 	local card = HK_Plain(page.master.args.info.name())
-	for _, needle in ipairs({ KEY, 'Druid', 'FERAL', 'DPS', '1.5.3', 'SCHEMA 3', '#1' }) do expect(string.find(card, needle, 1, true), 'master card shows ' .. needle) end
+	for _, needle in ipairs({ KEY, 'Druid', 'FERAL', 'DPS', '1.6.0', 'SCHEMA 3', '#1' }) do expect(string.find(card, needle, 1, true), 'master card shows ' .. needle) end
 	expect(string.find(HK_Plain(page.version.args.text.name()), 'In step', 1, true), 'version drift: none')
 	expectEq(page.master.args.capture.hidden(), false, 'CAPTURE MASTER NOW on the master')
 
@@ -1844,7 +1850,7 @@ test('1.0.1 sync: no master until Darren sets one; SET AS BANZAI MASTER captures
 	cards.master.args.setMaster.func()
 	local m = S:Master()
 	expectEq(m.key .. '|' .. m.classToken .. '|' .. m.spec .. '|' .. m.role, KEY .. '|DRUID|Balance|DPS', 'identity: character, class, spec, role')
-	expectEq(m.version .. '|' .. m.schema, '1.5.3|' .. S.SCHEMA, 'BANZAI version and configuration schema')
+	expectEq(m.version .. '|' .. m.schema, '1.6.0|' .. S.SCHEMA, 'BANZAI version and configuration schema')
 	local keys = {}
 	for k in pairs(m.config) do keys[#keys + 1] = k end
 	table.sort(keys)
@@ -1855,7 +1861,7 @@ test('1.0.1 sync: no master until Darren sets one; SET AS BANZAI MASTER captures
 	local text = T.Serialize(m.config)
 	for _, word in ipairs({ 'Balance', 'Feral', 'Druid', 'Restoration' }) do expect(not string.find(text, word, 1, true), 'no Druid identity in the setup (' .. word .. ')') end
 	local card = HK_Plain(cards.master.args.info.name())
-	for _, needle in ipairs({ KEY, 'Druid', 'BALANCE', 'DPS', 'BANZAI 1.5.3', 'SCHEMA ' .. S.SCHEMA, '#' }) do expect(string.find(card, needle, 1, true), 'master card: ' .. needle) end
+	for _, needle in ipairs({ KEY, 'Druid', 'BALANCE', 'DPS', 'BANZAI 1.6.0', 'SCHEMA ' .. S.SCHEMA, '#' }) do expect(string.find(card, needle, 1, true), 'master card: ' .. needle) end
 	expectEq(cards.master.args.setMaster.hidden(), true, 'set')
 	expectEq(cards.master.args.capture.hidden(), false, 'CAPTURE MASTER NOW on the master')
 end)
@@ -1882,7 +1888,7 @@ test('1.0.1 sync: an unsynced alt stays untouched until Darren clicks - no autom
 	expectEq(cards.this.args.apply.hidden(), false, 'APPLY BANZAI offered')
 	expectEq(cards.this.args.restore.hidden(), true, 'nothing to restore')
 	local status = HK_Plain(cards.synced.args.list.name())
-	for _, needle in ipairs({ 'MASTER   ' .. KEY, 'MASTER BANZAI VERSION   1.5.3', 'THIS CHARACTER   ' .. ROGUE, 'CLASS   ROGUE', 'SPEC   ASSASSINATION', 'ROLE   DPS', 'APPLIED CONFIGURATION   none', 'SYNC STATE   THIS CHARACTER IS NOT SYNCED' }) do
+	for _, needle in ipairs({ 'MASTER   ' .. KEY, 'MASTER BANZAI VERSION   1.6.0', 'THIS CHARACTER   ' .. ROGUE, 'CLASS   ROGUE', 'SPEC   ASSASSINATION', 'ROLE   DPS', 'APPLIED CONFIGURATION   none', 'SYNC STATE   THIS CHARACTER IS NOT SYNCED' }) do
 		expect(string.find(status, needle, 1, true), 'sync status: ' .. needle)
 	end
 	local diag = HK_Plain(cards.components.args.list.name())
@@ -1950,7 +1956,7 @@ test('1.0.1 sync: APPLY BANZAI on a DPS alt - backup first, its own class / spec
 	expectEq(HasKey(compatDB(), { 'classtoken', 'spec', 'specid' }), nil, 'no class / spec identity in its BANZAI settings')
 	expect(compat.cdTracked.ROGUE[5277] == false and compat.cdTracked.DRUID == nil, 'its own tracked cooldowns kept, none of the Druid\'s')
 	local status = HK_Plain(cards.synced.args.list.name())
-	for _, needle in ipairs({ 'MASTER   ' .. KEY, 'CLASS   ROGUE', 'SPEC   ASSASSINATION', 'ROLE   DPS', 'APPLIED CONFIGURATION   BANZAI 1.5.3, schema ' .. S.SCHEMA, 'SYNC STATE   BANZAI SYNCED' }) do
+	for _, needle in ipairs({ 'MASTER   ' .. KEY, 'CLASS   ROGUE', 'SPEC   ASSASSINATION', 'ROLE   DPS', 'APPLIED CONFIGURATION   BANZAI 1.6.0, schema ' .. S.SCHEMA, 'SYNC STATE   BANZAI SYNCED' }) do
 		expect(string.find(status, needle, 1, true), 'sync status: ' .. needle)
 	end
 	-- gameplay
@@ -2294,7 +2300,7 @@ test('1.0.2 tracker: APPLY BANZAI with the Banzai tracker on parks Blizzard\'s t
 	HK_PRINTS = {}
 	ns.Restore:Status()
 	expect(string.find(table.concat(HK_PRINTS, '\n'), 'Blizzard\'s tracker: parked while the Banzai tracker shows', 1, true), '/banzai status says so')
-	expect(string.find(table.concat(HK_PRINTS, '\n'), 'BANZAI 1.5.3', 1, true), '/banzai status: 1.5.1')
+	expect(string.find(table.concat(HK_PRINTS, '\n'), 'BANZAI 1.6.0', 1, true), '/banzai status: 1.5.1')
 	expectEq(#HK_GAMEPLAY_CALLS, 0, 'no gameplay call')
 end)
 
@@ -3033,7 +3039,7 @@ test('1.3.0 GUI: UNIT FRAMES > FRAME STYLE (Banzai Classic / Banzai Split, this 
 	local page = ns.Options:Build()
 	local style = Find(page.args.unitframes, 'frameStyle')
 	local select = style.args and style.args.frameStyle or style
-	expectEq(table.concat(select.sorting, ','), 'CLASSIC,SPLIT', 'two styles, Classic first')
+	expectEq(table.concat(select.sorting, ','), 'CLASSIC,SPLIT,SHOTOKAN,GHOST,SHOTOKANSPLIT', 'five styles, Classic first (1.6.0-dev part 3b: + the Shotokan layouts)')
 	expectEq(select.get(), 'CLASSIC', 'Classic shown')
 	expect(string.find(HK_Plain(select.values.CLASSIC), 'default', 1, true), 'Classic is the default')
 	local split = Find(page.args.unitframes, 'split')
@@ -3044,7 +3050,7 @@ test('1.3.0 GUI: UNIT FRAMES > FRAME STYLE (Banzai Classic / Banzai Split, this 
 	expect(n <= 14, 'concise: no wall of controls')
 	expectEq(split.args.playerY.min .. '..' .. split.args.playerY.max, '150..520', 'bounded')
 	local meter = Find(page.args.layout, 'detailsStyle')
-	expectEq(table.concat(meter.sorting, ','), 'CURRENT,COMPACT', 'Meter style: Current / Compact')
+	expectEq(table.concat(meter.sorting, ','), 'CURRENT,COMPACT,WEAVE', 'Meter style: Current / Compact / Weave (1.6.0-dev part 3c)')
 	expectEq(meter.get(), 'CURRENT', 'Current shown')
 	expect(Find(page.args.unitframes, 'previewStyle'), 'the preview style selector')
 	select.set(nil, 'SPLIT')
@@ -3058,7 +3064,7 @@ test('1.3.0 /banzai status names the frame style (chosen and this session\'s) an
 	ns.Restore:Status()
 	local text = table.concat(HK_PRINTS, '\n')
 	expect(string.find(text, 'frame style: BANZAI CLASSIC (this session: BANZAI CLASSIC), Details meter style: BANZAI CURRENT', 1, true), 'status line')
-	expect(string.find(text, 'BANZAI 1.5.3', 1, true), 'version')
+	expect(string.find(text, 'BANZAI 1.6.0', 1, true), 'version')
 end)
 
 test('1.3.0 review: the health-percentage switch keeps working while the profile carries the split layer (health under the bars)', function()
@@ -3234,7 +3240,7 @@ test('licensed display-font status and texts: /banzai status identifies Shojumar
 	HK_PRINTS = {}
 	ns.Restore:Status()
 	local text = table.concat(HK_PRINTS, '\n')
-	expect(string.find(text, 'BANZAI 1.5.3', 1, true), 'status: BANZAI 1.5.1')
+	expect(string.find(text, 'BANZAI 1.6.0', 1, true), 'status: BANZAI 1.5.1')
 	expect(string.find(text, 'Display font: Shojumaru at 105%, license: SIL Open Font License 1.1, registered:', 1, true), 'status: licensed Shojumaru default at 105%')
 	CompatStub.Theme = nil
 	local page = ns.Options:Build()
@@ -3349,9 +3355,9 @@ test('licensed selection-lock version-only update (no layer key, no setting, no 
 	r.applied.version = '1.3.4'
 	HK_PRINTS, HK_POPUPS = {}, {}
 	expectEq(ns.Restore:OnLogin(), true, 'the update runs at login')
-	expectEq(r.applied.version, '1.5.3', 'version recorded')
+	expectEq(r.applied.version, '1.6.0', 'version recorded')
 	local said = table.concat(HK_PRINTS, '\n')
-	expect(string.find(said, 'updated to BANZAI 1.5.3 (Retail 12.1.5 (build 69848, Interface 120105)): chat and the DAMAGE / HEALING meters now fill their bamboo frames, and the chat tabs stand on the CHAT header. /banzai forever shows the client report.', 1, true), 'the update names the release, the client and what is new')
+	expect(string.find(said, 'updated to BANZAI 1.6.0 (Retail 12.1.5 (build 69848, Interface 120105)): class resource bars, the Shotokan player layouts, target visibility, BANZAI Weave meters with the meter reset, the automatic setup once per character and BanzaiSland included. /banzai forever shows the client report.', 1, true), 'the update names the release, the client and what is new')
 	expect(string.find(said, '/banzai forever shows the client report', 1, true), 'and where the client report is')
 	expectEq(#HK_POPUPS, 0, 'no reload needed')
 	expectEq(r.layer, T.LAYER, 'the layer as it was')
@@ -3417,8 +3423,8 @@ test('1.3.6 the Details centre gutter: the two windows equally narrower (207.5, 
 	HK_PRINTS, HK_POPUPS = {}, {}
 	local n0 = #HK_TIMERS
 	expectEq(R:OnLogin(), true, 'the update runs at login')
-	expectEq(r.applied.version, '1.5.3', 'version recorded')
-	expect(string.find(table.concat(HK_PRINTS, '\n'), 'updated to BANZAI 1.5.3 (Retail 12.1.5', 1, true), 'the chat names the release and the client')
+	expectEq(r.applied.version, '1.6.0', 'version recorded')
+	expect(string.find(table.concat(HK_PRINTS, '\n'), 'updated to BANZAI 1.6.0 (Retail 12.1.5', 1, true), 'the chat names the release and the client')
 	expectEq(#HK_POPUPS, 0, 'no reload needed')
 	expectNear(left.posicao.normal.w, 224.655 / 0.75, 'left window narrower')
 	expectNear(right.posicao.normal.w, 224.655 / 0.75, 'right window narrower')
@@ -3590,7 +3596,7 @@ test('1.5.3 update from 1.5.2: at the first login the two meters are placed agai
 	HK_PRINTS, HK_POPUPS = {}, {}
 	local bars = (left.barSettingsCalls or 0)
 	expectEq(R:OnLogin(), true, 'the update runs at login')
-	expectEq(r.applied.version, '1.5.3', 'version recorded')
+	expectEq(r.applied.version, '1.6.0', 'version recorded')
 	expectEq(#HK_POPUPS, 0, 'no reload needed')
 	expectNear(left.posicao.normal.w, L.width / 0.75, 'left meter wider')
 	expectNear(right.posicao.normal.h, L.height / 0.75, 'right meter taller')
@@ -3620,7 +3626,7 @@ test('1.5.3 /banzai header: Banzai Art\'s read-only report of the header labels,
 	HK_PRINTS = {}
 	SlashCmdList.BANZAI('header')
 	local text = table.concat(HK_PRINTS, '\n')
-	expect(string.find(text, 'BANZAI 1.5.3 (release) header labels - read only, nothing is changed.', 1, true), 'the headline: ' .. text)
+	expect(string.find(text, 'BANZAI 1.6.0 (release) header labels - read only, nothing is changed.', 1, true), 'the headline: ' .. text)
 	expect(string.find(text, 'CHAT title: Shojumaru-Regular.ttf, size 23', 1, true), 'Banzai Art\'s lines')
 	expect(string.find(text, 'tab General: selected, opacity 1.00', 1, true), 'every line of it')
 	art.Header = { Report = function() error('boom') end }
@@ -3634,7 +3640,7 @@ test('1.5.3 /banzai header: Banzai Art\'s read-only report of the header labels,
 	HK_PRINTS = {}
 	SlashCmdList.BANZAI('status')
 	expect(string.find(table.concat(HK_PRINTS, '\n'), '| frames | header | apply', 1, true), 'listed among the commands')
-	expect(string.find(table.concat(HK_PRINTS, '\n'), 'BANZAI 1.5.3 (release;', 1, true), '/banzai status names the version')
+	expect(string.find(table.concat(HK_PRINTS, '\n'), 'BANZAI 1.6.0 (release;', 1, true), '/banzai status names the version')
 end)
 
 ---------------------------------------------------------------------------
@@ -4009,4 +4015,273 @@ test('1.5.2 no arena addon dependency: BANZAI names other arena addons only to r
 	expectEq(HK_FindString(ns.Payloads, 'sArena'), nil, 'no sArena in the payloads')
 	expectEq(HK_FindString(T.PVP, 'sArena'), nil, 'none in the PvP layer')
 	expect(string.find(ns.Restore:PvPText(), 'arena enemies: Banzai mirrored frames', 1, true), 'the arena enemies are BANZAI\'s mirrored ElvUI frames')
+end)
+
+---------------------------------------------------------------------------
+-- 1.6.0-dev (part 3a) CLASS RESOURCE and APPEARANCE > PLAYER BARS
+---------------------------------------------------------------------------
+test('1.6.0 CLASS RESOURCE: the EllesmereUI edition\'s page control for control (style, scale and its presets, the mover note and reset, out of combat, split power, the power strip, twelve class switches), every choice through Banzai Art\'s own bar; APPEARANCE > PLAYER BARS; /banzai resource and /banzai frame route there with every word', function()
+	ns.Options.Insert()
+	local chosen, commands, frames, resets = {}, {}, {}, 0
+	CompatStub.Resource = {
+		Supported = function() return true end,
+		Lines = function() return { 'Class resource bar: BANZAI custom, scale 100 %' } end,
+		Choose = function(key, value) chosen[#chosen + 1] = key .. '=' .. tostring(value) return true end,
+		ResetPosition = function() resets = resets + 1 end,
+		Command = function(rest) commands[#commands + 1] = rest return { 'resource: ' .. rest } end,
+	}
+	CompatStub.PlayerBars = {
+		Choose = function(key, value) chosen[#chosen + 1] = key .. '=' .. tostring(value) return true end,
+		Command = function(rest) frames[#frames + 1] = rest return { 'bars: ' .. rest } end,
+		Lines = function() return { 'Player bars: health Class colour' } end,
+	}
+	local page = Opts('resource')
+	expectEq(HK_Plain(page.name), 'CLASS RESOURCE', 'its own page')
+	expect(string.find(HK_Plain(Find(page, 'status').name()), 'Class resource bar: BANZAI custom', 1, true), 'what is shown and why, on the page')
+	local style = Find(page, 'resourceStyle')
+	expectEq(style.name .. '|' .. table.concat(style.sorting, ','), 'Resource bar style|CUSTOM,NORMAL', 'the style')
+	expectEq(style.values.CUSTOM .. '|' .. style.values.NORMAL, 'BANZAI custom|Normal', 'by the EllesmereUI edition\'s names')
+	local scale = Find(page, 'resourceScale')
+	expectEq(scale.name .. '|' .. scale.min .. '|' .. scale.max .. '|' .. tostring(scale.isPercent), 'Resource bar scale|0.5|2|true', 'the scale, 50 - 200 %')
+	for i, label in ipairs({ 'Small (75 %)', 'Normal (100 %)', 'Large (125 %)', 'Huge (150 %)' }) do expectEq(Find(page, 'preset' .. i).name, label, 'preset ' .. label) end
+	expect(string.find(Find(page, 'place').args.note.name, 'BANZAI Class Resource', 1, true), 'the mover named')
+	expectEq(Find(page, 'reset').name, 'Reset the resource bar position', 'reset')
+	expectEq(Find(page, 'resourceCombatOnly').name, 'Hide the resource bar out of combat', 'out of combat')
+	expectEq(Find(page, 'splitPower').name, 'Keep the resource half of the split Player frame', 'split power')
+	expectEq(table.concat(Find(page, 'resourceStrip').sorting, ','), 'INSIDE,BELOW,OFF', 'the power strip')
+	expect(Find(page, 'resourceStripNumber'), 'its number')
+	local classes = Find(page, 'classes')
+	local n = 0
+	for key, option in pairs(classes.args) do if option.type == 'toggle' then n = n + 1 expect(string.find(option.name, 'Resource bar: ', 1, true) == 1, key) end end
+	expectEq(n, 12, 'twelve class switches (Priest follows the style)')
+	expectEq(Find(page, 'resourceDeathKnight').name, 'Resource bar: Death Knight', 'by class name')
+	-- every choice goes through the bar's own Choose (its range is kept there)
+	style.set(nil, 'NORMAL')
+	scale.set(nil, 1.5)
+	Find(page, 'preset3').func()
+	Find(page, 'resourceDruid').set(nil, false)
+	Find(page, 'resourceStrip').set(nil, 'BELOW')
+	Find(page, 'reset').func()
+	expectEq(table.concat(chosen, ' '), 'resourceStyle=NORMAL resourceScale=1.5 resourceScale=1.25 resourceDruid=false resourceStrip=BELOW', 'through Resource.Choose')
+	expectEq(resets, 1, 'reset through the bar')
+	-- WoW Forever: the note, the choices hidden but kept
+	expectEq(page.args.size.hidden(), false, 'shown on Retail')
+	CompatStub.Resource.Supported = function() return false end
+	expectEq(page.args.size.hidden(), true, 'hidden on a client without the bar ...')
+	expect(string.find(HK_Plain(Find(page, 'status').name()), 'WoW Forever', 1, true), '... and the page says why')
+	CompatStub.Resource.Supported = function() return true end
+	-- APPEARANCE > PLAYER BARS
+	local bars = Opts('appearance').args.playerBars
+	expect(bars and bars.inline, 'APPEARANCE > PLAYER BARS')
+	expectEq(bars.args.playerHealthColor.name .. '|' .. bars.args.playerBarFill.name .. '|' .. bars.args.playerFrameArt.name, 'Player health colour|Player bar fill|Player frame art', 'the three choices by name')
+	expectEq(table.concat(bars.args.playerBarFill.sorting, ','), 'WEAVE,CLEAN,ART', 'Slashes, Clean, Slashes and class art')
+	expectEq(bars.args.playerBarFill.values.ART, 'Slashes and class art', 'the labels')
+	chosen = {}
+	bars.args.playerHealthColor.set(nil, 'BANZAI')
+	bars.args.playerBarFill.set(nil, 'CLEAN')
+	expectEq(table.concat(chosen, ' '), 'playerHealthColor=BANZAI playerBarFill=CLEAN', 'through PlayerBars.Choose')
+	-- the commands: everything after the command word
+	HK_PRINTS = {}
+	SlashCmdList.BANZAI('resource class deathknight off')
+	expectEq(commands[#commands], 'class deathknight off', '/banzai resource: every word handed on')
+	expect(string.find(HK_PRINTS[#HK_PRINTS], 'resource: class deathknight off', 1, true), 'its lines printed')
+	SlashCmdList.BANZAI('  resource   scale 150  ')
+	expectEq(commands[#commands], 'scale 150', 'spaces trimmed')
+	SlashCmdList.BANZAI('resource')
+	expectEq(commands[#commands], '', 'no words: the report')
+	SlashCmdList.BANZAI('frame fill clean')
+	expectEq(frames[#frames], 'fill clean', '/banzai frame: to the Player bars')
+	HK_POPUPS = {}
+	SlashCmdList.BANZAI('frame split')
+	expectEq(compat.frameStyle, 'SPLIT', '/banzai frame split: the frame style')
+	expectEq(HK_POPUPS[#HK_POPUPS], 'BANZAI_RELOAD', 'a reload builds it')
+	SlashCmdList.BANZAI('frame classic')
+	expectEq(compat.frameStyle, 'CLASSIC', '/banzai frame classic')
+	HK_PRINTS = {}
+	SlashCmdList.BANZAI('status')
+	local status = table.concat(HK_PRINTS, '\n')
+	expect(string.find(status, 'Class resource bar: BANZAI custom', 1, true), '/banzai status: the bar')
+	expect(string.find(status, 'Player bars: health Class colour', 1, true), '/banzai status: the Player bars')
+	expect(string.find(status, 'resource ... | frame ...', 1, true), 'the commands listed')
+	-- Banzai Art not loaded: said, nothing raised
+	CompatStub.Resource, CompatStub.PlayerBars = nil, nil
+	expect(string.find(ns.Restore:ResourceCommand('scale 150')[1], 'not loaded', 1, true), 'no bar: said')
+	expect(string.find(ns.Restore:FrameCommand('fill clean')[1], 'not loaded', 1, true), 'no Player bars: said')
+	expect(string.find(HK_Plain(Options and Options.ResourceText and Options.ResourceText() or ns.Options.ResourceText()), 'not loaded', 1, true), 'the page says it')
+end)
+
+---------------------------------------------------------------------------
+-- 1.6.0-dev (part 3b) THE SHOTOKAN PLAYER LAYOUTS: the ElvUI side (the layer), the switches, the page, the commands
+---------------------------------------------------------------------------
+local function ShotokanSession(on)
+	CompatStub.Split = on and { Session = function() return true end, ShotokanPlayer = function() return true end } or nil
+end
+
+test('1.6.0 part 3b SHOTOKAN / SHOTOKAN GHOST / SHOTOKAN SPLIT on the split layer: ElvUI\'s Player frame the health room\'s size, its power bar in the resource slot, the marker; Target / Focus / ToT / party exactly BANZAI SPLIT\'s; all five layouts and back give the classic profile (ElvUI\'s sizes) exactly', function()
+	local R = ns.Restore
+	local p = profile()
+	compat.resourceScale = nil
+	R:SetFrameStyle('CLASSIC')
+	local classic = T.Serialize(p)
+	local u = p.unitframe.units
+	local classicW, classicH, classicPower = u.player.width, u.player.height, T.Serialize(u.player.power)
+	R:SetFrameStyle('SPLIT')
+	local split = T.Serialize(p)
+	local others = T.Serialize({ u.target, u.focus, u.targettarget, u.party, p.movers.ElvUF_TargetMover, p.movers.ElvUF_FocusMover, p.movers.ElvUF_TargetTargetMover, p.movers.TargetPowerBarMover })
+	HK_POPUPS = {}
+	local style, live = R:SetFrameStyle('SHOTOKAN')
+	expectEq(style .. ' ' .. tostring(live), 'SHOTOKAN false', 'SHOTOKAN chosen; from SPLIT it is not live')
+	expectEq(HK_POPUPS[#HK_POPUPS], 'BANZAI_RELOAD', 'a reload builds the block')
+	local opts = R:LayerOptions()
+	expectEq(opts.frameStyle .. ' ' .. tostring(opts.resourceScale) .. ' ' .. tostring(opts.shotokanLayout), 'SHOTOKAN 1 1', 'the layer is written from the style, the resource scale and the Shotokan layout version')
+	expectEq(u.player.width .. 'x' .. u.player.height, '187x18', 'ElvUI\'s Player frame: the reference health room (374 x 35 texels at 0.5 units)')
+	expectEq(tostring(u.player.power.detachFromFrame) .. ' ' .. u.player.power.detachedWidth .. 'x' .. u.player.power.height, 'true 187x12', 'its power bar detached, the room\'s width')
+	expectEq(p.movers.ElvUF_PlayerMover, 'CENTER,ElvUIParent,BOTTOM,0,290', 'the room centred on the split Player point')
+	expectEq(p.movers.PlayerPowerBarMover, 'CENTER,ElvUIParent,BOTTOM,3,395.5', 'the power bar in the resource slot (above the frame, the emblem\'s slot between)')
+	expect(string.find(p.movers.ClassBarMover, 'BOTTOM,ElvUIParent,BOTTOM,3,', 1, true) == 1, 'ElvUI\'s class bar above the slot')
+	expectEq(u.player.castbar.enable, false, 'ElvUI\'s player cast bar off while the bamboo cast bar is on (the block\'s)')
+	expectEq(tostring(u.player.portrait.enable) .. ' ' .. tostring(u.player.infoPanel.enable), 'false false', 'no portrait, no info panel')
+	expectEq(texts('player')['m-Name'].enable, false, 'ElvUI\'s own texts off')
+	local mark = texts('player')['b-SplitName']
+	expectEq(tostring(mark.enable) .. ' ' .. tostring(mark.banzaiSplit) .. ' ' .. tostring(mark.banzaiShotokan), 'false true true', 'the marker: the split layer with the Shotokan Player')
+	expectEq(T.Serialize({ u.target, u.focus, u.targettarget, u.party, p.movers.ElvUF_TargetMover, p.movers.ElvUF_FocusMover, p.movers.ElvUF_TargetTargetMover, p.movers.TargetPowerBarMover }), others, 'Target, Focus, ToT, party: BANZAI SPLIT\'s exactly')
+	-- SPLIT CAST BAR off: no bamboo cast bar on the block - ElvUI's own player cast bar as the classic profile has it
+	-- (the split Player's leaves would switch it off: they are not written for a Shotokan Player)
+	compat.splitCastBar = false
+	R:CharacterLayer(KEY, true)
+	expectEq(u.player.castbar.enable, nil, 'SPLIT CAST BAR off: ElvUI\'s player cast bar as Bushido had it')
+	expectEq(u.target.castbar.enable, false, 'the split Target\'s stays off (its hub shows the cast)')
+	compat.splitCastBar = nil
+	R:CharacterLayer(KEY, true)
+	-- the other two (a reload asked: the session is not a Shotokan one in this test)
+	R:SetFrameStyle('GHOST')
+	expectEq(u.player.width .. 'x' .. u.player.height, '187x18', 'GHOST: the same room')
+	expectEq(p.movers.PlayerPowerBarMover, 'CENTER,ElvUIParent,BOTTOM,3,379.9', 'GHOST: no emblem - the slot is the cast bar\'s (32.4)')
+	R:SetFrameStyle('SHOTOKANSPLIT')
+	expectEq(p.movers.ElvUF_PlayerMover, 'CENTER,ElvUIParent,BOTTOM,-138.5,290', 'SHOTOKAN SPLIT: the hub at the split Player point, the health room left of it')
+	expectEq(p.movers.PlayerPowerBarMover, 'CENTER,ElvUIParent,BOTTOM,135.5,290', 'the resource slot right of the hub')
+	expect(texts('player')['b-SplitName'].banzaiShotokan, 'still the Shotokan marker')
+	-- idempotent and back, through all five
+	local row = T.Serialize(p)
+	R:CharacterLayer(KEY, true)
+	expectEq(T.Serialize(p), row, 'written again: the same profile')
+	R:SetFrameStyle('CLASSIC')
+	expectEq(T.Serialize(p), classic, 'CLASSIC again: exactly the classic profile')
+	expectEq(u.player.width .. 'x' .. u.player.height .. ' ' .. T.Serialize(u.player.power), classicW .. 'x' .. classicH .. ' ' .. classicPower, 'ElvUI\'s Player sizes back')
+	expectEq(texts('player')['b-SplitName'], nil, 'no marker')
+	for _, s in ipairs({ 'SPLIT', 'SHOTOKAN', 'GHOST', 'SHOTOKANSPLIT', 'SPLIT' }) do R:SetFrameStyle(s) end
+	expectEq(T.Serialize(p), split, 'SPLIT after every Shotokan layout: the same split profile')
+	R:SetFrameStyle('CLASSIC')
+	expectEq(T.Serialize(p), classic, 'and CLASSIC exactly, any number of times')
+end)
+
+test('1.6.0 part 3b one Shotokan layout to another in a Shotokan session: no reload - the layer, ElvUI\'s Player frame and movers at once (out of combat; in combat when it ends); the resource scale sizes the room (the layer again only when it changed); positions move it', function()
+	local R = ns.Restore
+	local p = profile()
+	compat.resourceScale = nil
+	R:SetFrameStyle('CLASSIC')
+	local classic = T.Serialize(p)
+	R:SetFrameStyle('SHOTOKAN')
+	ShotokanSession(true)
+	local updated = {}
+	HK_UF.CreateAndUpdateUF = function(_, unit) updated[#updated + 1] = unit end
+	local refreshed = 0
+	CompatStub.Shotokan = { Refresh = function() refreshed = refreshed + 1 end }
+	HK_POPUPS, HK_MOVERS_SET = {}, 0
+	local style, live = R:SetFrameStyle('SHOTOKANSPLIT')
+	expectEq(style .. ' ' .. tostring(live), 'SHOTOKANSPLIT true', 'applied at once')
+	expectEq(#HK_POPUPS, 0, 'no reload')
+	expectEq(p.movers.ElvUF_PlayerMover, 'CENTER,ElvUIParent,BOTTOM,-138.5,290', 'the layer written')
+	expectEq(HK_MOVERS_SET .. ' ' .. table.concat(updated, ',') .. ' ' .. refreshed, '1 player 1', 'ElvUI updates its Player frame and places the movers; the block follows')
+	expectEq(R.SessionStyle(), 'SHOTOKANSPLIT', 'this session: the layout chosen')
+	-- in combat: when it ends
+	HK_IN_COMBAT = true
+	R:SetFrameStyle('GHOST')
+	expectEq(HK_MOVERS_SET, 1, 'in combat: nothing of ElvUI\'s frames touched')
+	expectEq(R.shotokanPending, true, 'waiting for combat to end')
+	HK_IN_COMBAT = false
+	HK_Fire('PLAYER_REGEN_ENABLED')
+	expectEq(HK_MOVERS_SET .. ' ' .. tostring(R.shotokanPending), '2 nil', 'after combat: placed')
+	-- the resource scale: the room's size (the layer again only when it changed)
+	compat.resourceScale = 1.5
+	updated = {}
+	expectEq(R:ShotokanFollow(), true, 'a new scale: followed')
+	expectEq(p.unitframe.units.player.width .. 'x' .. p.unitframe.units.player.height, '281x26', 'the room at 150 %')
+	expectEq(R:ShotokanFollow(), false, 'the same layer: nothing to follow')
+	compat.resourceScale = 9
+	R:ShotokanFollow()
+	expectEq(p.unitframe.units.player.width, 374, 'the scale kept in 50 - 200 %')
+	compat.resourceScale = nil
+	R:ShotokanFollow()
+	-- the split positions move the block (ElvUI's movers, at once)
+	HK_MOVERS_SET = 0
+	R:SetSplit('splitPlayerY', 320)
+	expectEq(p.movers.ElvUF_PlayerMover .. ' ' .. HK_MOVERS_SET, 'CENTER,ElvUIParent,BOTTOM,0,320 1', 'Ghost: the room at the new point, at once')
+	R:ResetSplitPositions()
+	-- to a style that is not Shotokan: a reload
+	HK_POPUPS = {}
+	local _, live2 = R:SetFrameStyle('CLASSIC')
+	expectEq(tostring(live2) .. ' ' .. tostring(HK_POPUPS[#HK_POPUPS]), 'false BANZAI_RELOAD', 'leaving the Shotokan layouts takes a reload')
+	expectEq(T.Serialize(p), classic, 'classic exactly')
+	-- outside a Shotokan session the scale writes the layer only (a reload builds it)
+	ShotokanSession(false)
+	R:SetFrameStyle('SHOTOKAN')
+	compat.resourceScale = 1.25
+	expectEq(R:ShotokanFollow(), 'reload', 'not this session\'s layout: the layer, no live change')
+	compat.resourceScale = nil
+	R:SetFrameStyle('CLASSIC')
+	expectEq(R:ShotokanFollow(), false, 'BANZAI CLASSIC: nothing')
+	HK_UF.CreateAndUpdateUF, CompatStub.Shotokan = nil, nil
+end)
+
+test('1.6.0 part 3b UNIT FRAMES > FRAME STYLE: five layouts by the EllesmereUI edition\'s names, the SHOTOKAN section (ghost opacity, cast bar, emblem gap) through Banzai Art; /banzai frame shotokan | ghost | shotokansplit | opacity | castbar | emblem; /banzai status names the layout', function()
+	local R = ns.Restore
+	R:SetFrameStyle('CLASSIC')
+	local chosen, commands = {}, {}
+	CompatStub.Shotokan = {
+		Choose = function(key, value) chosen[#chosen + 1] = key .. '=' .. tostring(value) return true end,
+		Command = function(rest) commands[#commands + 1] = rest return { 'shotokan: ' .. rest } end,
+		Lines = function() return { 'Player layout: SHOTOKAN GHOST', '  ghost opacity: 15 %' } end,
+	}
+	local page = ns.Options:Build()
+	local select = Find(page.args.unitframes, 'frameStyle')
+	select = select.args and select.args.frameStyle or select
+	for key, label in pairs({ SHOTOKAN = 'SHOTOKAN', GHOST = 'SHOTOKAN GHOST', SHOTOKANSPLIT = 'SHOTOKAN SPLIT' }) do
+		expect(string.find(HK_Plain(select.values[key]), label, 1, true) == 1, key .. ': ' .. label)
+	end
+	local section = Find(page.args.unitframes, 'shotokan')
+	expect(section and section.args, 'the SHOTOKAN section')
+	local opacity = section.args.ghostOpacity
+	expectEq(opacity.min .. '..' .. opacity.max .. ' ' .. tostring(opacity.isPercent), '0.05..0.4 true', 'ghost opacity: 5 - 40 %')
+	expectEq(table.concat(section.args.shotokanCast.sorting, ',') .. ' ' .. table.concat(section.args.emblemGap.sorting, ','), 'ABOVE,BELOW GAP,TOUCH', 'cast bar above / below, emblem gap / touching')
+	opacity.set(nil, 0.3)
+	section.args.shotokanCast.set(nil, 'BELOW')
+	section.args.emblemGap.set(nil, 'TOUCH')
+	expectEq(table.concat(chosen, ' '), 'ghostOpacity=0.3 shotokanCast=BELOW emblemGap=TOUCH', 'through Shotokan.Choose')
+	expect(string.find(HK_Plain(section.args.now.name()), 'ghost opacity: 15 %', 1, true), 'what shows and why, on the page')
+	-- the commands
+	HK_PRINTS = {}
+	for word, style in pairs({ shotokan = 'SHOTOKAN', ghost = 'GHOST', shotokansplit = 'SHOTOKANSPLIT' }) do
+		SlashCmdList.BANZAI('frame ' .. word)
+		expectEq(compat.frameStyle, style, '/banzai frame ' .. word)
+	end
+	expect(string.find(table.concat(HK_PRINTS, '\n'), 'frame style: SHOTOKAN SPLIT (a reload builds it)', 1, true), 'said by its name')
+	for _, rest in ipairs({ 'opacity 20', 'castbar below', 'emblem touch' }) do
+		SlashCmdList.BANZAI('frame ' .. rest)
+		expectEq(commands[#commands], rest, '/banzai frame ' .. rest .. ': to Banzai Art\'s Shotokan')
+	end
+	expect(string.find(HK_PRINTS[#HK_PRINTS], 'shotokan: emblem touch', 1, true), 'its lines printed')
+	-- /banzai status: the layout chosen and this session's
+	R:SetFrameStyle('GHOST')
+	ShotokanSession(true)
+	HK_PRINTS = {}
+	R:Status()
+	local status = table.concat(HK_PRINTS, '\n')
+	expect(string.find(status, 'frame style: SHOTOKAN GHOST (this session: SHOTOKAN GHOST)', 1, true), 'the status line')
+	expect(string.find(status, 'ghost opacity: 15 %', 1, true), 'the block\'s report')
+	ShotokanSession(false)
+	expect(string.find(HK_Plain(ns.Options.FrameStyleText()), 'chosen: SHOTOKAN GHOST', 1, true), 'the page: chosen, a reload applies it')
+	CompatStub.Shotokan = nil
+	expect(string.find(R:FrameCommand('opacity 20')[1], 'not loaded', 1, true), 'no Banzai Art: said')
+	R:SetFrameStyle('CLASSIC')
 end)

@@ -70,7 +70,7 @@ local _, ns = ...
 local Theme = {}
 ns.Theme = Theme
 
-Theme.VERSION = '1.5.3'
+Theme.VERSION = '1.6.0'
 -- 1.5.0-dev1: a "-dev" build is a private proof (the AFK screen, the BANZAI settings and /banzai status say so)
 Theme.CHANNEL = string.find(Theme.VERSION, '-dev', 1, true) and 'PRIVATE PROOF' or 'release'
 Theme.MEDIA = 'Interface\\AddOns\\BushidoPrivateCompat\\media\\'
@@ -160,7 +160,7 @@ Theme.DEFAULTS = {
 	buffsX = 30,                -- the buff icons' top-left corner, units from the screen's top-left (the panel around them)
 	buffsY = 30,
 	-- 1.3.0 BANZAI > UNIT FRAMES > FRAME STYLE (Darren chooses SPLIT himself; BushidoPrivateRestore writes the ElvUI side, a reload applies it)
-	frameStyle = 'CLASSIC',     -- CLASSIC | SPLIT
+	frameStyle = 'CLASSIC',     -- CLASSIC | SPLIT | SHOTOKAN | GHOST | SHOTOKANSPLIT (1.6.0-dev part 3b: the Shotokan Player layouts, Shotokan.lua)
 	splitPlayerX = 0,           -- the Player hub's centre: units right of the screen centre
 	splitPlayerY = 290,         -- ... above the screen bottom (clear of cast history and the action bars)
 	splitTargetX = 0,           -- the Target hub's centre: units right of the screen centre
@@ -173,7 +173,20 @@ Theme.DEFAULTS = {
 	splitParty = true,          -- party / arena allies in the split construction (off: the classic party frames)
 	splitThickness = 1,         -- 1.3.1: the Player / Target bars' thickness on top of the frame scale (0.75 .. 1.3)
 	-- 1.3.0 BANZAI > LAYOUT > DETAILS > METER STYLE
-	detailsStyle = 'CURRENT',   -- CURRENT | COMPACT
+	detailsStyle = 'CURRENT',   -- CURRENT | COMPACT | WEAVE (1.6.0-dev part 3c: BANZAI Weave, the EllesmereUI edition's rows; Meter.lua)
+	-- 1.6.0-dev (part 3c) BANZAI > LAYOUT > DETAILS: the meters start afresh, Details windows 3 and up (Meter.lua)
+	meterAutoReset = true,      -- a new arena match or round, a battleground, a new instance: the meters start afresh
+	meterExtraWindows = false,  -- false: Details windows 3 and up are closed while BANZAI's Details frame stands
+	-- 1.6.0-dev (part 3c) BANZAI > APPEARANCE > TARGET VISIBILITY (Target.lua): the EllesmereUI edition's, its defaults
+	targetFocus = true,         -- the target's and the focus' ring on nameplates (and the settings below)
+	targetScale = 1.5,          -- 1 .. 2: the target's nameplate (the game's own nameplateSelectedScale, ElvUI's "Selected Scale")
+	nonTargetAlpha = 0.55,      -- 0.2 .. 1: every other enemy nameplate while there is a target (1: not faded; the focus kept whole)
+	targetGlow = 'RED',         -- WHITE | GOLD | LIME | MAGENTA | CYAN | RED: the ring and the arrow
+	targetArrow = true,         -- the arrow above the target's nameplate
+	targetArrowStyle = 'CHEVRON', -- CHEVRON | ARROWHEAD | CLASSIC (the block arrow)
+	enemyPlates = true,         -- Apply BANZAI turns the game's enemy nameplates on (out of combat): the ring needs them
+	plateHeight = 12,           -- 12 .. 40: the nameplates' health bar height (BANZAI's ElvUI profile; 12: the BANZAI profile's own)
+	arenaHighlight = true,      -- the same ring around the targeted arena enemy frame, the focus' marker on the focus'
 	-- 1.3.1 BANZAI > APPEARANCE > FONTS: Banzai's own display typography (the small information font is separate)
 	displayFace = 'BANZAI_DEFAULT', -- AUTO | BANZAI_DEFAULT | an approved display face
 	displayScale = 1,           -- the Banzai display texts' size (0.85 .. 1.2)
@@ -191,7 +204,35 @@ Theme.DEFAULTS = {
 	skinElvUI = false,          -- ElvUI's own translucent panels in the BANZAI tone (off: ElvUI's colour, the approved look)
 	-- 1.5.1 BANZAI > APPEARANCE > BAR TEXTURE (Theme:BarWeave below)
 	barTexture = 'WEAVE',       -- WEAVE (BANZAI Weave, the default: the slashed surface, filled and empty) | SMOOTH (BANZAI Smooth: one continuous surface)
+	-- 1.6.0-dev (part 3a) BANZAI > CLASS RESOURCE (Resource.lua): the EllesmereUI edition's class resource bar, its defaults
+	resourceStyle = 'CUSTOM',   -- CUSTOM (BANZAI draws the class resource; ElvUI's class bar off meanwhile) | NORMAL (ElvUI's own class bar)
+	resourceScale = 1,          -- 0.5 .. 2 (50 - 200 %)
+	resourceCombatOnly = false, -- shown in combat only
+	resourceDeathKnight = true, resourceDemonHunter = true, resourceDruid = true, resourceEvoker = true, -- per class (Priest has no switch)
+	resourceHunter = true, resourceMage = true, resourceMonk = true, resourcePaladin = true,
+	resourceRogue = true, resourceShaman = true, resourceWarlock = true, resourceWarrior = true,
+	splitPower = false,         -- keep the resource half of a split Player frame (a Shotokan layout, part 3b)
+	resourceStrip = 'INSIDE',   -- the primary power of a pip row: INSIDE | BELOW | OFF (where BANZAI's bar owns it)
+	resourceStripNumber = true, -- its value inside the small frame (BELOW)
+	-- 1.6.0-dev (part 3a) BANZAI > APPEARANCE > PLAYER BARS (PlayerBars.lua)
+	playerHealthColor = 'CLASS', -- CLASS (ElvUI's own class colour) | BANZAI (BANZAI pink)
+	playerBarFill = 'ART',      -- WEAVE (Slashes) | CLEAN (Clean) | ART (Slashes and class art)
+	playerFrameArt = 'CLASS',   -- CLASS (the class frames) | NEUTRAL (the neutral BANZAI frame)
+	-- 1.6.0-dev (part 3b) BANZAI > UNIT FRAMES > SHOTOKAN (Shotokan.lua): the EllesmereUI edition's defaults
+	ghostOpacity = 0.15,        -- Shotokan Ghost: the faded class emblem behind the bars (0.05 .. 0.4)
+	shotokanCast = 'ABOVE',     -- Shotokan Split: the cast bar ABOVE the row or BELOW it
+	emblemGap = 'GAP',          -- Shotokan Split: GAP (each frame's end at the emblem's edge) | TOUCH (the frames' art against the emblem)
 }
+-- 1.6.0-dev (part 3a): the switches of the class resource bar (on unless plainly off / off unless plainly on) and its choices
+Theme.RESOURCE_SWITCHES = { 'resourceDeathKnight', 'resourceDemonHunter', 'resourceDruid', 'resourceEvoker', 'resourceHunter', 'resourceMage',
+	'resourceMonk', 'resourcePaladin', 'resourceRogue', 'resourceShaman', 'resourceWarlock', 'resourceWarrior', 'resourceStripNumber' }
+Theme.RESOURCE_OFF_SWITCHES = { 'resourceCombatOnly', 'splitPower' }
+Theme.CHOICES = {
+	resourceStyle = { CUSTOM = true, NORMAL = true }, resourceStrip = { INSIDE = true, BELOW = true, OFF = true },
+	playerHealthColor = { CLASS = true, BANZAI = true }, playerBarFill = { WEAVE = true, CLEAN = true, ART = true }, playerFrameArt = { CLASS = true, NEUTRAL = true },
+	shotokanCast = { ABOVE = true, BELOW = true }, emblemGap = { GAP = true, TOUCH = true }, -- 1.6.0-dev (part 3b)
+}
+Theme.RESOURCE_SCALE = { 0.5, 2, 1 }
 Theme.SKIN_KEYS = { 'skinBlizzard', 'skinBaganator', 'skinZygor', 'skinElvUI' }
 -- 1.5.1-dev1 the BANZAI bar textures. file: the tintable status-bar texture (LibSharedMedia statusbar, by its label);
 -- strands: the layer BANZAI lays over a bar's own fill (Theme:BarWeave) - none for BANZAI Smooth, the bars as they were
@@ -211,8 +252,38 @@ Theme.PANEL_BORDERS = { 'CLASS', 'BANZAI', 'HARDKORH' }
 Theme.PANEL_BACKGROUNDS = { 'SOLID', 'GLASS', 'PARCHMENT' }
 Theme.BORDER_SCALE = { min = 0.7, max = 1 }
 -- 1.3.0 the choices and the ranges every read brings a value back into (Character Sync imports, old masters)
-Theme.FRAME_STYLES = { 'CLASSIC', 'SPLIT' }
-Theme.DETAILS_STYLES = { 'CURRENT', 'COMPACT' }
+Theme.FRAME_STYLES = { 'CLASSIC', 'SPLIT', 'SHOTOKAN', 'GHOST', 'SHOTOKANSPLIT' } -- 1.6.0-dev (part 3b): + the three Shotokan Player layouts
+Theme.FRAME_STYLE_SET = { CLASSIC = true, SPLIT = true, SHOTOKAN = true, GHOST = true, SHOTOKANSPLIT = true }
+Theme.FRAME_STYLE_LABELS = { CLASSIC = 'BANZAI CLASSIC', SPLIT = 'BANZAI SPLIT', SHOTOKAN = 'SHOTOKAN', GHOST = 'SHOTOKAN GHOST', SHOTOKANSPLIT = 'SHOTOKAN SPLIT' }
+-- the Shotokan layouts: the Player is BANZAI's Shotokan block (Shotokan.lua), every other unit BANZAI SPLIT's
+Theme.SHOTOKAN_STYLES = { SHOTOKAN = true, GHOST = true, SHOTOKANSPLIT = true }
+function Theme.IsShotokan(style) return Theme.SHOTOKAN_STYLES[style] == true end
+-- the split family: BANZAI SPLIT and the Shotokan layouts (the profile's split layer: BANZAI SPLIT's Target / Focus / party)
+function Theme.IsSplitFamily(style) return style == 'SPLIT' or Theme.SHOTOKAN_STYLES[style] == true end
+Theme.GHOST_OPACITY = { 0.05, 0.4, 0.15 } -- 1.6.0-dev (part 3b): min, max, default
+Theme.DETAILS_STYLES = { 'CURRENT', 'COMPACT', 'WEAVE' } -- 1.6.0-dev (part 3c): + BANZAI Weave
+Theme.DETAILS_STYLE_SET = { CURRENT = true, COMPACT = true, WEAVE = true }
+-- 1.6.0-dev (part 3c) TARGET VISIBILITY, as the EllesmereUI edition 1.1.2 has it (its Theme.lua): min, max, default, step.
+-- plateHeight's default is the BANZAI ElvUI profile's own 12 (EllesmereUI's plates: 24) - the plates keep their look.
+Theme.TARGET_LIMITS = { targetScale = { 1, 2, 1.5, 0.05 }, nonTargetAlpha = { 0.2, 1, 0.55, 0.05 }, plateHeight = { 12, 40, 12, 1 } }
+-- the colour of the target's ring and arrow (nameplates, arena frames). No class colour on purpose: in an arena or a
+-- battleground the game hides an enemy's class from an addon. The focus has its own - another one where the ring's is
+-- the same hue.
+Theme.TARGET_GLOWS = {
+	WHITE = { label = 'White', color = { 1, 1, 1 } }, GOLD = { label = 'Gold', color = { 1, 0.84, 0.1 } },
+	LIME = { label = 'BANZAI lime', color = { 0.61, 1, 0.3 } }, MAGENTA = { label = 'Magenta', color = { 1, 0.25, 0.9 } },
+	CYAN = { label = 'Cyan', color = { 0.25, 0.9, 1 } }, RED = { label = 'Red', color = { 1, 0.15, 0.15 } },
+}
+Theme.TARGET_GLOW_ORDER = { 'WHITE', 'GOLD', 'LIME', 'MAGENTA', 'CYAN', 'RED' }
+Theme.TARGET_GLOW_DEFAULT = 'RED'
+Theme.TARGET_ARROWS = { CHEVRON = { label = 'Chevron' }, ARROWHEAD = { label = 'Arrowhead' }, CLASSIC = { label = 'Block arrow' } }
+Theme.TARGET_ARROW_ORDER = { 'CHEVRON', 'ARROWHEAD', 'CLASSIC' }
+Theme.TARGET_ARROW_DEFAULT = 'CHEVRON'
+Theme.FOCUS_COLORS = { usual = { 0.25, 0.9, 1 }, other = { 1, 0.25, 0.9 }, clashes = { CYAN = true } }
+Theme.TARGET_SWITCHES = { 'targetFocus', 'targetArrow', 'enemyPlates', 'arenaHighlight', 'meterAutoReset' } -- on unless plainly off
+Theme.TARGET_OFF_SWITCHES = { 'meterExtraWindows' }                                                         -- off unless plainly on
+-- a Details row without a class (a pet, an unknown unit) in BANZAI Weave: a muted jade of BANZAI's palette, never white
+Theme.NEUTRAL_ROW = { 0.36, 0.47, 0.42 }
 Theme.SPLIT_LIMITS = {
 	splitPlayerX = { -400, 400, 0 }, splitPlayerY = { 150, 520, 290 },
 	splitTargetX = { -400, 400, 0 }, splitTargetY = { 70, 320, 112 },
@@ -350,8 +421,8 @@ function Theme:DB(key)
 	db.buffsX = math.floor(math.max(B.min, math.min(B.maxX, tonumber(db.buffsX) or 30)) + 0.5)
 	db.buffsY = math.floor(math.max(B.min, math.min(B.maxY, tonumber(db.buffsY) or 30)) + 0.5)
 	-- 1.3.0: an unknown style is the approved one (never SPLIT / COMPACT by accident)
-	if db.frameStyle ~= 'CLASSIC' and db.frameStyle ~= 'SPLIT' then db.frameStyle = 'CLASSIC' end
-	if db.detailsStyle ~= 'CURRENT' and db.detailsStyle ~= 'COMPACT' then db.detailsStyle = 'CURRENT' end
+	if not self.FRAME_STYLE_SET[db.frameStyle] then db.frameStyle = 'CLASSIC' end -- 1.6.0-dev (part 3b): + the Shotokan layouts
+	if not self.DETAILS_STYLE_SET[db.detailsStyle] then db.detailsStyle = 'CURRENT' end -- (1.6.0-dev part 3c: + WEAVE)
 	if not self.DISPLAY_FACE_SET[db.displayFace] then db.displayFace = 'BANZAI_DEFAULT' end
 	if db.identityArt ~= 'AUTO' and db.identityArt ~= 'BANZAI' and db.identityArt ~= 'FABLED' and db.identityArt ~= 'CLASS' then db.identityArt = 'AUTO' end -- 1.3.2
 	for _, key in ipairs({ 'splitCastBar', 'splitCastName', 'splitCastTimer' }) do -- 1.3.3: on unless plainly off
@@ -364,6 +435,40 @@ function Theme:DB(key)
 		if type(db[key]) ~= 'boolean' then db[key] = self.DEFAULTS[key] end
 	end
 	if not self.BAR_TEXTURES[db.barTexture] then db.barTexture = self.BAR_TEXTURE_DEFAULT end -- 1.5.1: an unknown bar texture is the BANZAI default
+	-- 1.6.0-dev (part 3a): an unknown choice is its default, a switch on or off, the scale inside 50 - 200 %
+	for key, set in pairs(self.CHOICES) do
+		if not set[db[key]] then db[key] = self.DEFAULTS[key] end
+	end
+	for _, key in ipairs(self.RESOURCE_SWITCHES) do
+		if type(db[key]) ~= 'boolean' then db[key] = true end
+	end
+	for _, key in ipairs(self.RESOURCE_OFF_SWITCHES) do
+		if type(db[key]) ~= 'boolean' then db[key] = false end
+	end
+	local R = self.RESOURCE_SCALE
+	local scale = db.resourceScale
+	if type(scale) ~= 'number' or scale ~= scale then scale = R[3] end
+	db.resourceScale = math.max(R[1], math.min(R[2], scale))
+	-- 1.6.0-dev (part 3b): the ghost's opacity inside 5 - 40 % (anything that is not a number: the default)
+	local G = self.GHOST_OPACITY
+	local ghost = db.ghostOpacity
+	if type(ghost) ~= 'number' or ghost ~= ghost then ghost = G[3] end
+	db.ghostOpacity = math.max(G[1], math.min(G[2], ghost))
+	-- 1.6.0-dev (part 3c): the target visibility and meter choices - a switch on or off, a choice known, a number in range
+	for _, key in ipairs(self.TARGET_SWITCHES) do
+		if type(db[key]) ~= 'boolean' then db[key] = true end
+	end
+	for _, key in ipairs(self.TARGET_OFF_SWITCHES) do
+		if type(db[key]) ~= 'boolean' then db[key] = false end
+	end
+	if not self.TARGET_GLOWS[db.targetGlow] then db.targetGlow = self.TARGET_GLOW_DEFAULT end
+	if not self.TARGET_ARROWS[db.targetArrowStyle] then db.targetArrowStyle = self.TARGET_ARROW_DEFAULT end
+	for key, L in pairs(self.TARGET_LIMITS) do
+		local value = db[key]
+		if type(value) ~= 'number' or value ~= value then value = L[3] end
+		db[key] = math.max(L[1], math.min(L[2], value))
+	end
+	db.plateHeight = math.floor(db.plateHeight + 0.5)
 	return db
 end
 
@@ -812,6 +917,11 @@ function Theme:BarWeave(bar, track)
 	local entry = weaveOf[bar]
 	if not entry then
 		entry = { bar = bar, track = track }
+		-- 1.6.0-dev: the Player's own bars follow BANZAI > APPEARANCE > PLAYER BARS > fill from the start (PlayerBars.lua)
+		local player = _G.ElvUF_Player
+		if player and (bar == player.Health or bar == player.Power) and ns.PlayerBars and ns.PlayerBars.Slashes then
+			entry.shown = ns.PlayerBars.Slashes() and true or false
+		end
 		weaveOf[bar] = entry
 		weaves[#weaves + 1] = entry
 	end

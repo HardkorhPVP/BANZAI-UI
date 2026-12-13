@@ -5,6 +5,8 @@
 //                                (1.3.0: + IdentityManifest.lua, Darren's identity icons when present - 1.3.2: his 13;
 //                                1.3.1: OFL-licensed Shojumaru supplied from the addon source and hash checked)
 //   dist/BushidoPrivateRestore   original code + Payloads.lua (historical payload strings, verbatim)
+//   dist/BanzaiSland             1.6.0: BanzaiSland, bundled - vendor/BanzaiSland byte for byte, checked against
+//                                vendor/banzaisland-bundle-manifest.json first (tools/lib/banzaisland.js)
 'use strict';
 
 const fs = require('fs');
@@ -22,6 +24,7 @@ const hub = require('./lib/hub');
 const weave = require('./lib/weave');
 const identity = require('./lib/identity');
 const fonts = require('./lib/fonts');
+const banzaisland = require('./lib/banzaisland');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -132,7 +135,17 @@ function main() {
   fs.writeFileSync(path.join(restoreDir, 'Payloads.lua'), lines.join('\n'));
 
   // 3b. 1.5.0-dev1: the shared client adapter, one source file copied unchanged into both addons (each loads it first)
-  for (const dir of [compatDir, restoreDir]) fs.copyFileSync(path.join(ROOT, 'shared', 'Flavor.lua'), path.join(dir, 'Flavor.lua'));
+  // 1.6.0-dev (part 3d): and the list of the addons BANZAI does not run beside, the same way
+  for (const dir of [compatDir, restoreDir]) {
+    for (const file of ['Flavor.lua', 'Conflicts.lua']) fs.copyFileSync(path.join(ROOT, 'shared', file), path.join(dir, file));
+  }
+
+  // 3c. 1.6.0: BanzaiSland, its own folder next to the two BANZAI addons - exactly the vendored release copy
+  const bsl = banzaisland.assertVendored();
+  copyDir(banzaisland.VENDOR, path.join(DIST, banzaisland.FOLDER));
+  const copied = banzaisland.verify(path.join(DIST, banzaisland.FOLDER));
+  if (!copied.ok) throw new Error('dist/BanzaiSland differs from its manifest after the copy:\n  ' + copied.problems.join('\n  '));
+  console.log(`BanzaiSland ${bsl.version} (${String(bsl.commit).slice(0, 7)}): ${bsl.files} files, byte for byte as its manifest`);
 
   // 4. manifest
   const manifest = {};
@@ -145,7 +158,7 @@ function main() {
   };
   walk(DIST);
   fs.writeFileSync(path.join(ROOT, 'build-manifest.json'), JSON.stringify(manifest, null, 1));
-  console.log(`built ${Object.keys(manifest).length} files into dist/ (JiberishMedia, BushidoPrivateCompat, BushidoPrivateRestore)`);
+  console.log(`built ${Object.keys(manifest).length} files into dist/ (JiberishMedia, BushidoPrivateCompat, BushidoPrivateRestore, BanzaiSland)`);
   console.log(`geometry: ${geo.units.reduce((n, u) => n + u.parts.length, 0)} unit parts, party ${geo.party.length}, raid ${geo.raid.length}, boss ${geo.boss.length}, minimap ${geo.minimap.length}, details ${geo.details.length}; skipped ${geo.skipped.length}`);
 }
 

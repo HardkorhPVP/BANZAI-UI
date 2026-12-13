@@ -315,6 +315,7 @@ for _, event in ipairs({ 'PLAYER_ENTERING_WORLD', 'ZONE_CHANGED_NEW_AREA', 'PLAY
 	pcall(events.RegisterEvent, events, event)
 end
 events:SetScript('OnEvent', function(_, event, unit)
+	if ns.Conflicts and ns.Conflicts.Refused() then return end -- 1.6.0-dev (part 3d): no role layout beside a refused addon
 	if event == 'PLAYER_LOGOUT' or event == 'PLAYER_LEAVING_WORLD' then
 		-- PLAYER_LEAVING_WORLD comes first: ElvUI's saved profile drops values equal to its defaults at logout
 		Roles:Capture()

@@ -190,6 +190,10 @@ function TargetPlate:Update()
 	local deco = self:Apply()
 	-- 1.3.0: the target's casts go to the enhanced plate's hub while one is shown (none otherwise)
 	if ns.Split and ns.Split.SetPlateHub then ns.Split:SetPlateHub((deco and deco.hub and Enhanced()) and deco.hub or nil) end
+	-- 1.6.0-dev (part 3c): the same look moves the target visibility (Target.lua: the ring, the focus, the arena frames,
+	-- the other plates' fading) - ElvUI's nameplate driver holds its callbacks by reference, so the game's events and a
+	-- look one frame later are the way in
+	if ns.Target and ns.Target.Update then pcall(ns.Target.Update) end
 	return deco
 end
 
@@ -204,14 +208,24 @@ end
 
 function TargetPlate:Refresh()
 	self:Update()
+	if ns.Target and ns.Target.ApplyScale then pcall(ns.Target.ApplyScale) end -- 1.6.0-dev (part 3c): the target's size follows a choice
 end
 
 function TargetPlate:Get(frame)
 	return decorations[frame]
 end
 
+-- 1.6.0-dev (part 3c): + the focus, the arena enemies and the end of combat (Target.lua: what was owed in combat)
+TargetPlate.EVENTS = { 'PLAYER_TARGET_CHANGED', 'NAME_PLATE_UNIT_ADDED', 'NAME_PLATE_UNIT_REMOVED', 'UNIT_FACTION',
+	'PLAYER_FOCUS_CHANGED', 'ARENA_OPPONENT_UPDATE', 'ARENA_PREP_OPPONENT_SPECIALIZATIONS', 'PLAYER_REGEN_ENABLED' }
 local events = CreateFrame('Frame')
-for _, event in ipairs({ 'PLAYER_TARGET_CHANGED', 'NAME_PLATE_UNIT_ADDED', 'NAME_PLATE_UNIT_REMOVED', 'UNIT_FACTION' }) do
+for _, event in ipairs(TargetPlate.EVENTS) do
 	pcall(events.RegisterEvent, events, event)
 end
-events:SetScript('OnEvent', function() TargetPlate:Schedule() end)
+events:SetScript('OnEvent', function(_, event)
+	if event == 'PLAYER_REGEN_ENABLED' then
+		if ns.Target and ns.Target.RunOwed then ns.Target.RunOwed() end
+	end
+	TargetPlate:Schedule()
+end)
+TargetPlate.events = events

@@ -23,6 +23,7 @@
 //          strips), the seams (no overlap, no crack, the body under the worn pieces, the band's end clear), the brightness
 //          on every piece, one shared renderer (every panel; Banzai Art = the preview), the 1.3.6 Details gutter kept
 //          (tools/lib/panel.js mutants run the parchment suite, tests/test_parchment.js)
+//   3e     1.6.0: the WoW Forever gating rules (node tools/mutate.js 3e)
 //   1.5.3  the CHAT + DETAILS full-chassis layout: content bounds, the frozen frames and titles, the header labels' font
 //          inheritance, half size and opacity states, the real chat tabs' routing, title collision and truncation,
 //          Details label ownership, DAMAGE / HEALING symmetry, the materials, the fallback, WoW Forever untouched
@@ -737,7 +738,222 @@ const MUTANTS_153 = [
   ['Forever untouched', TRANSFORM, 'the filled chat panel and meters written on WoW Forever', 'function T.Filled() return not (ns.Flavor and ns.Flavor.IsForever()) end', 'function T.Filled() return true end', FR],
   ['Forever untouched', TRANSFORM, 'ElvUI\'s tab marks switched off on WoW Forever', "\tif T.CHAT.tabSelector then chat.tabSelector = T.CHAT.tabSelector end\n", "\tchat.tabSelector = 'NONE'\n", FR],
 ];
-const SETS = { '1.5.3': MUTANTS_153, '1.5.2': MUTANTS_152, weave: MUTANTS_WEAVE, dev3: MUTANTS_DEV3, release: MUTANTS_RELEASE, '1.3.2': MUTANTS_132, '1.3.3': MUTANTS_133, '1.3.4': MUTANTS_134, '1.3.5': MUTANTS_135, '1.3.6': MUTANTS_136, '1.3.7': MUTANTS_137, '1.3.8': MUTANTS_138, 'font-bakeoff': MUTANTS_FONT_BAKEOFF, forever: MUTANTS_FOREVER };
+// 1.6.0-dev (part 3a) the class resource bar and the Player bars on ElvUI: the 40 specialisations' rules, the client
+// gate, the BANZAI-profile gate, ElvUI's own class bar off / given back as its own setting has it (and followed when
+// ElvUI configures it again), the scale's bounds, the class switches, out of combat hidden, combat deferral, the mover,
+// secret values unread, the live maximum, Stagger's tiers, the frame and fill choices, the aura resources on the ticker,
+// the specialisation relayout, the stored choices' normalisation, the Player bars' pink / fill / hook, /banzai resource's
+// words and the page's route. No art, colour, coordinate, size or label is mutated. (node tools/mutate.js 3a)
+const RESOURCE = 'dist/BushidoPrivateCompat/Resource.lua';
+const PLAYERBARS = 'dist/BushidoPrivateCompat/PlayerBars.lua';
+const RS = 'resource';
+const MUTANTS_3A = [
+  // the rules of the 40 specialisations
+  ['spec rules', RESOURCE, 'a specialisation of another class is taken', '\tif rule and rule.class == class then return rule end', '\tif rule then return rule end', RS],
+  ['spec rules', RESOURCE, 'Feral counts Chi instead of Combo Points', "[103] = P('DRUID', 'Feral', 'DRUID_FERAL', 'power', 'Combo Points', 5, POWER.COMBO)", "[103] = P('DRUID', 'Feral', 'DRUID_FERAL', 'power', 'Combo Points', 5, POWER.CHI)", RS],
+  ['spec rules', RESOURCE, 'a withheld value never takes the rule\'s own fallback', '\t\tif data or not rule.fallback then return rule, data, why, nil end', '\t\tif true then return rule, data, why, nil end', RS],
+  ['spec rules', RESOURCE, 'a pip row without its frame or sprites counts as art', '\tif rule.treatment == PIPS then return (art.pipframe and art.span and art.pips) and true or false end', '\tif rule.treatment == PIPS then return true end', RS],
+  // the gates: style, class switch, BANZAI profile, client
+  ['gates', RESOURCE, 'style Normal still draws BANZAI\'s bar', "\telseif db.resourceStyle ~= 'CUSTOM' then", '\telseif false then', RS],
+  ['class switches', RESOURCE, 'a class switched off still draws BANZAI\'s bar', '\telseif key and not db[key] then', '\telseif false then', RS],
+  ['gates', RESOURCE, 'BANZAI\'s bar on another ElvUI profile', '\telseif not Active() then', '\telseif false then', RS],
+  // the scale
+  ['scale', RESOURCE, 'no lower bound (below 50 %)', '\tif value < L[1] then return L[1] end\n', '', RS],
+  ['scale', RESOURCE, 'a value that is not a number at all (NaN) kept', "\tif type(value) ~= 'number' or value ~= value then return L[3] end", "\tif type(value) ~= 'number' then return L[3] end", RS],
+  ['scale', RESOURCE, '/banzai resource scale takes the percent as the scale', 'Resource.ClampScale(percent and percent / 100 or nil)', 'Resource.ClampScale(percent or nil)', RS],
+  ['scale', THEME, 'a synced scale out of range kept', '\tdb.resourceScale = math.max(R[1], math.min(R[2], scale))', '\tdb.resourceScale = scale', RS],
+  // out of combat hidden, combat deferral
+  ['out of combat', RESOURCE, '"in combat only" hides the bar in combat too', '\tlocal hidden = Theme:DB().resourceCombatOnly and not InCombat()', '\tlocal hidden = Theme:DB().resourceCombatOnly', RS],
+  ['combat', RESOURCE, 'the bar laid out in combat', "\tif InCombatLockdown and InCombatLockdown() then\n\t\tResource.Visibility()\n\t\tAfterCombat('resource:layout', function() Resource:Refresh() end)\n\t\treturn false\n\tend\n", '', RS],
+  ['combat', RESOURCE, 'what waits for combat runs at once', 'local function AfterCombat(key, fn)\n\tif not (InCombatLockdown and InCombatLockdown()) then', 'local function AfterCombat(key, fn)\n\tif true then', RS],
+  ['combat', RESOURCE, 'what waited never runs when combat ends', "\t\tif event == 'PLAYER_REGEN_ENABLED' then Resource.RunWaiting() end\n", '', RS],
+  // ElvUI's own class bar
+  ['ElvUI class bar', RESOURCE, 'ElvUI\'s class bar flagged off but its rule never run (still shown)', '\t\t\tframe.USE_CLASSBAR = false\n\t\t\tpcall(UF.Configure_ClassBar, UF, frame)\n', '\t\t\tframe.USE_CLASSBAR = false\n', RS],
+  ['ElvUI class bar', RESOURCE, 'ElvUI\'s class bar given back on although ElvUI\'s own setting has it off', 'frame.USE_CLASSBAR = Resource.ElvUIWantsClassBar(frame)', 'frame.USE_CLASSBAR = true', RS],
+  ['ElvUI class bar', RESOURCE, 'ElvUI\'s class bar never given back', '\t\tif frame.banzaiClassBar then', '\t\tif false then', RS],
+  ['ElvUI class bar', RESOURCE, 'ElvUI configuring its class bar again is not followed (both bars show)', '\tif frame ~= _G.ElvUF_Player or not Resource.hideElvUI or not frame.USE_CLASSBAR then return end', '\tif true then return end', RS],
+  // the mover
+  ['mover', RESOURCE, 'the mover listed while ElvUI\'s class bar shows', '\tlocal toggle = Resource.active and E.EnableMover or E.DisableMover', '\tlocal toggle = E.EnableMover', RS],
+  // the readings: secret values, the live maximum, pips, Stagger
+  ['pips', RESOURCE, 'every pip fills from zero (the value not split across the pips)', '\t\tslot.bar:SetMinMaxValues((i - 1) * data.per, i * data.per)', '\t\tslot.bar:SetMinMaxValues(0, i * data.per)', RS],
+  ['pips', RESOURCE, 'the live maximum ignored (a talent\'s extra point missing)', '\tif not Plain(max) or max < 1 then max = rule.max end', '\tmax = rule.max', RS],
+  ['secret values', RESOURCE, 'a secret value is rounded into a number', '\t\t\tif not okT and Plain(data.value) then okT, text = true, tostring(math.floor(data.value + 0.5)) end', '\t\t\tif not okT then okT, text = true, tostring(math.floor(data.value + 0.5)) end', RS],
+  ['stagger', RESOURCE, 'heavy Stagger never reached', '\tif share >= Resource.STAGGER.heavy then return 3 end', '\tif share > 1 then return 3 end', RS],
+  // the frame and the fill
+  ['frame choice', RESOURCE, 'the neutral frame chosen but the class frame drawn', "\tif db.playerFrameArt == 'NEUTRAL' then return 'NEUTRAL'", "\tif false then return 'NEUTRAL'", RS],
+  ['frame choice', RESOURCE, 'the art drawn larger than it is (no sharpness rule)', '\tif Art.UNIT * Resource.ClampScale(db.resourceScale) * px > Resource.FRAME.crisp then', '\tif false then', RS],
+  ['fill', RESOURCE, 'Slashes / Clean still the class art\'s painted fill', "\tlocal clean = neutral or db.playerBarFill ~= 'ART'", '\tlocal clean = neutral', RS],
+  ['ticker', RESOURCE, 'the aura resources not read (no aura watcher, no ticker)', 'Resource.TIMED = { runes = true, essence = true, fragments = true, stagger = true, icicles = true, maelstromWeapon = true }', 'Resource.TIMED = { runes = true, essence = true, fragments = true, stagger = true }', RS],
+  ['specialisation', RESOURCE, 'a specialisation change waits for a reload', '\t\tResource.withheld, Resource.fallen, Resource.stripWithheld = nil, nil, nil\n\t\tResource:Refresh()\n', '\t\tResource.withheld, Resource.fallen, Resource.stripWithheld = nil, nil, nil\n', RS],
+  // the stored choices
+  ['choices', RESOURCE, 'an unknown style accepted', '\t\tif not Resource.STYLES[value] then return false end\n', '', RS],
+  ['choices', THEME, 'an unknown stored choice kept', '\t\tif not set[db[key]] then db[key] = self.DEFAULTS[key] end\n', '', RS],
+  ['class switches', THEME, 'a class switch that is no switch kept', "\tfor _, key in ipairs(self.RESOURCE_SWITCHES) do\n\t\tif type(db[key]) ~= 'boolean' then db[key] = true end", '\tfor _, key in ipairs(self.RESOURCE_SWITCHES) do\n\t\tif false then db[key] = true end', RS],
+  // the Player bars
+  ['player bars', PLAYERBARS, 'pink outside the BANZAI profile and on WoW Forever', "\treturn db.playerHealthColor == 'BANZAI' and PlayerBars.Supported() and Active()", "\treturn db.playerHealthColor == 'BANZAI'", RS],
+  ['player bars', PLAYERBARS, 'class colour chosen but the pink stays until ElvUI repaints', "\telseif PlayerBars.painted and type(health.ForceUpdate) == 'function' then", '\telseif false then', RS],
+  ['player bars', PLAYERBARS, 'Clean keeps the slashes on the Player\'s bars', '\t\t\tTheme:ShowBarWeave(entry, slashes)', '\t\t\tTheme:ShowBarWeave(entry, true)', RS],
+  ['player bars', PLAYERBARS, 'every frame\'s split ramp turned pink', '\tif ramp and frame and frame == _G.ElvUF_Player and PlayerBars.Pink() then', '\tif ramp and PlayerBars.Pink() then', RS],
+  ['player bars', PLAYERBARS, 'ElvUI\'s colour pass not followed (pink lost at the next health update)', "\t\thooksecurefunc(health, 'PostUpdateColor', PlayerBars.OnColor)\n", '', RS],
+  // the command and the page
+  ['commands', RESTORE, '/banzai resource gets one word only', "\tlocal rest = string.match(input or '', '^%s*%S*%s*(.-)%s*$') or ''", '\tlocal rest = argument'],
+  ['options', OPTIONS, 'the page writes the setting past the bar\'s own range checks', '\tlocal function Set(key) return function(_, value) Options.ResourceChoose(key, value) end end', '\tlocal function Set(key) return function(_, value) local art = Art() if art then art:Set(key, value) end end end'],
+];
+// 1.6.0-dev (part 3b) the Shotokan Player layouts on ElvUI: the session (the profile's Shotokan layer), WoW Forever's gate
+// on both sides, whose power ElvUI's bar shows, ElvUI's Player visuals given back, the resource bar's anchor held / let
+// go / pinned again after ElvUI makes its mover, the cast bar's place and the emblem's dimming, the emblem gap and the
+// mirrored frame, the power strip's room, the ghost opacity's bounds, combat, secret health; the layer (written, the
+// split Player skipped, the marker, ElvUI's cast bar), the live switch between Shotokan layouts and its combat deferral,
+// the resource scale in the layer, the commands' and the page's routes. No colour, coordinate, size, spacing, border or
+// label is mutated. (node tools/mutate.js 3b)
+const SHOTOKAN = 'dist/BushidoPrivateCompat/Shotokan.lua';
+const SK = 'shotokan';
+const MUTANTS_3B = [
+  // the session and the client
+  ['session', SHOTOKAN, 'the block drawn without the profile\'s Shotokan layer (before the reload)', 'return (Theme.IsShotokan(db.frameStyle) and Shotokan:Session()) and true or false', 'return Theme.IsShotokan(db.frameStyle) and true or false', SK],
+  // ElvUI's own Player visuals
+  ['power', SHOTOKAN, 'ElvUI\'s power bar left visible while BANZAI\'s bar owns the power', 'local hidePower = shown and ns.Resource and ns.Resource.active and true or false', 'local hidePower = false', SK],
+  ['power', SHOTOKAN, 'ElvUI\'s power bar hidden although BANZAI\'s bar is not drawn (the slot empty)', 'local hidePower = shown and ns.Resource and ns.Resource.active and true or false', 'local hidePower = shown and true or false', SK],
+  ['release', SHOTOKAN, 'ElvUI\'s Player visuals never given back after a Shotokan layout', '\tif was then Shotokan.ElvUIVisuals(false) end\n', '', SK],
+  // the class resource bar's anchor and mover
+  ['anchor', SHOTOKAN, 'the resource bar\'s anchor never let go (left on the hidden block)', '\t\tif ns.Resource and ns.Resource.ReleaseAnchor then ns.Resource.ReleaseAnchor() end\n', '', SK],
+  ['anchor', RESOURCE, 'the resource bar\'s own mover listed while the block holds the bar', '\t\ttoggle = E.DisableMover\n', '\t\ttoggle = E.EnableMover\n', SK],
+  ['anchor', RESOURCE, 'ElvUI\'s new mover takes the anchor off the block (no pin again)', "\t\tns.Shotokan.PinResource() -- (ElvUI's CreateMover put the anchor on the new mover)\n", '', SK],
+  // the cast bar and the emblem
+  ['cast place', SHOTOKAN, 'the cast bar always above the row', "return (db.shotokanCast == 'BELOW') and 'BELOW' or 'ABOVE'", "return 'ABOVE'", SK],
+  ['dim', SHOTOKAN, 'the row dims its hub for a cast (its cast bar is not on the hub)', 'Shotokan.dims = not g.split', 'Shotokan.dims = true', SK],
+  ['dim', SHOTOKAN, 'the emblem never dims under the cast bar in its slot', '\tif Shotokan.dims then Shotokan.Dim(true) end', '\tif false then Shotokan.Dim(true) end', SK],
+  // the emblem gap and the mirrored frame
+  ['emblem gap', SHOTOKAN, 'TOUCH ignored (always the gap)', "\tif Shotokan.EmblemGap(db) ~= 'TOUCH' then return gap end", '\tif true then return gap end', SK],
+  ['emblem gap', SHOTOKAN, 'a frame without a measure touches the hub\'s centre (no gap kept)', "\tif type(hub) ~= 'number' or hub <= 0 then return gap end", "\tif type(hub) ~= 'number' then return 0 end", SK],
+  ['mirror', SHOTOKAN, 'an asymmetric health frame never mirrored (measured on the wrong end)', '\tif p.sprite and allowed and Shotokan.NeedsMirror(p.sprite, allowed) then', '\tif false then', SK],
+  // the power strip's room
+  ['strip', RESOURCE, 'the strip below never makes room in the block', '\treturn (Resource.active and Resource.strip and g and g.drop) or 0', '\treturn 0', SK],
+  ['strip', SHOTOKAN, 'the vertical block ignores the strip below (the emblem over it)', 'under = under - Resource.StripDrop()', 'under = under', SK],
+  // the ghost opacity
+  ['opacity', SHOTOKAN, 'a ghost opacity over 40 % kept', '\tif value > L[2] then return L[2] end\n', '', SK],
+  ['commands', SHOTOKAN, '/banzai frame opacity takes the percent as the opacity', 'Shotokan.ClampOpacity(percent and percent / 100 or nil)', 'Shotokan.ClampOpacity(percent or nil)', SK],
+  // combat and secret values
+  ['combat', SHOTOKAN, 'the block built and placed in combat', "\tif InCombat() then\n\t\tif ns.Resource and ns.Resource.AfterCombat then ns.Resource.AfterCombat('shotokan:layout', function() Shotokan:Refresh() end) end\n\t\treturn false\n\tend\n", '', SK],
+  ['secret values', SHOTOKAN, 'a secret health value is rounded into a number', "\t\t\tlocal plain = type(value) == 'number' and not IsSecret(value)\n", '\t\t\tlocal plain = true\n', SK],
+  // the layer (BushidoPrivateRestore)
+  ['layer', TRANSFORM, 'a Shotokan layout writes no layer', "if T.FrameStyle(opts.frameStyle) == 'CLASSIC' then return false end", "if T.FrameStyle(opts.frameStyle) ~= 'SPLIT' then return false end"],
+  ['layer', TRANSFORM, 'the split Player written in place of the Shotokan Player', "\t\tif not (shotokan and key == 'player') then", '\t\tif true then'],
+  ['marker', TRANSFORM, 'no Shotokan marker (Banzai Art builds the split Player over the block\'s frame)', "\t\tunit('player', true, 'customTexts', 'b-SplitName', 'banzaiShotokan')\n", ''],
+  ['cast bar', TRANSFORM, 'ElvUI\'s player cast bar left on under the bamboo cast bar', "\t\tif opts.splitCastBar ~= false then unit('player', false, 'castbar', 'enable') end\n", ''],
+  ['follow', RESTORE, 'the resource scale never sizes the Shotokan room', "\t\t\topts.resourceScale = T.ShotokanScale(CompatSetting('resourceScale', 1)) -- the room's size and the block's place\n", ''],
+  // the live switch
+  ['live switch', RESTORE, 'one Shotokan layout to another asks for a reload', '\tlocal live = T.IsShotokan(before) and T.IsShotokan(Restore.LayerStyle())', '\tlocal live = false'],
+  ['combat', RESTORE, 'ElvUI\'s Player frame updated and its movers placed in combat', "\tif InCombatLockdown() then\n\t\tRestore.shotokanPending = true\n\t\treturn 'combat'\n\tend\n", ''],
+  // the command and the page
+  ['commands', RESTORE, '/banzai frame opacity / castbar / emblem not routed to Banzai Art', 'Restore.SHOTOKAN_WORDS = { opacity = true, castbar = true, emblem = true }', 'Restore.SHOTOKAN_WORDS = {}'],
+  ['options', OPTIONS, 'the SHOTOKAN page writes past Banzai Art\'s range checks', "function(_, v) Options.ShotokanChoose('ghostOpacity', v) end", "function(_, v) local art = Art() if art then art:Set('ghostOpacity', v) end end"],
+];
+// 1.6.0-dev (part 3c, job BZB-20261212-235804-EV3C): TARGET VISIBILITY and the meters - the ring's role and state rules,
+// the focus' colour choice, the arrow switch and the refused file, the profile and combat gates of the target's size and
+// the enemy nameplates, the fading's target / hidden-answer rules, the arena rings' combat guard, the end of combat;
+// the meters' reset triggers and gates, windows 3 and up, the Weave gate, the art hold and its combat wait; the Weave
+// rows' routing, the rows given back, the full bar call, WoW Forever, the height layer's signature and its combat wait.
+// No colour, coordinate, size, spacing, border or label is mutated. (node tools/mutate.js 3c)
+const TARGET = 'dist/BushidoPrivateCompat/Target.lua';
+const METER = 'dist/BushidoPrivateCompat/Meter.lua';
+const TG = 'target';
+const MT = 'test_meter.';
+const MR = 'meter_restore';
+const MUTANTS_3C = [
+  // Target.lua: what is shown
+  ['role', TARGET, 'the focus\' highlight wins over the target\'s', "\tif isTarget == true then return 'target' end\n\tif isFocus == true then return 'focus' end", "\tif isFocus == true then return 'focus' end\n\tif isTarget == true then return 'target' end", TG],
+  ['glow', TARGET, 'the focus keeps cyan beside a cyan target', 'return Theme.FOCUS_COLORS.clashes[key] and Theme.FOCUS_COLORS.other or Theme.FOCUS_COLORS.usual', 'return Theme.FOCUS_COLORS.usual', TG],
+  ['arrow', TARGET, 'the arrow switch ignored', "return role == 'target' and db ~= nil and db.targetArrow == true", "return role == 'target'", TG],
+  ['arrow', TARGET, 'a refused arrow file still shown (no block arrow instead)', "drawn = f.arrow:SetTexture(Theme.MEDIA .. A.file, 'CLAMP', 'CLAMP', 'TRILINEAR') ~= false", "f.arrow:SetTexture(Theme.MEDIA .. A.file, 'CLAMP', 'CLAMP', 'TRILINEAR') drawn = true", TG],
+  ['state', TARGET, 'a friend gets the ring', "\tif not Hostile(unit) then return nil, 'not an enemy' end\n", '', TG],
+  ['state', TARGET, 'the focus that is the target gets a second ring', "\t\tfocusSpot, focusWhy = nil, 'the focus is the target'\n", '', TG],
+  ['profile', TARGET, 'the highlight runs on another ElvUI profile', 'return Target.Supported() and Active() and Theme:DB().targetFocus == true', 'return Target.Supported() and Theme:DB().targetFocus == true', TG],
+  // the game's settings and ElvUI's plates
+  ['combat', TARGET, 'the target\'s size set in combat', "\tif InCombat() then\n\t\tAfterCombat('target:scale', Target.ApplyScale)\n\t\treturn 'COMBAT'\n\tend\n", '', TG],
+  ['scale', TARGET, 'the value before overwritten by BANZAI\'s (never the game\'s given back)', 'if root.targetScaleKept == nil then root.targetScaleKept = now end', 'root.targetScaleKept = now', TG],
+  ['fade', TARGET, 'the target\'s own plate faded', "\t\t\tif isTarget == true or isFocus == true then\n\t\t\t\tframe:SetAlpha(1)", "\t\t\tif isFocus == true then\n\t\t\t\tframe:SetAlpha(1)", TG],
+  ['secret values', TARGET, 'a hidden target answer read as "not the target"', '\t\t\telseif IsSecret(isTarget) then', '\t\t\telseif false then', TG],
+  ['combat', TARGET, 'an arena ring anchored to the protected frame in combat', '\tif InCombat() then return nil end\n', '', TG],
+  ['combat', TARGET, 'the enemy nameplates switched on in combat', "\tif InCombat() then return 'COMBAT' end\n", '', TG],
+  ['events', PLATE, 'what was owed in combat never done when it ends', '\t\tif ns.Target and ns.Target.RunOwed then ns.Target.RunOwed() end\n', '', TG],
+  // Meter.lua
+  ['reset', METER, 'a login or a reload resets the meters (the same match)', '\tif isLogin == true or isReload == true or not known then return false end', '\tif not known then return false end', MT],
+  ['reset', METER, 'reset twice with nothing fought between', '\t\tif Meter.fresh then\n', '\t\tif false then\n', MT],
+  ['combat', METER, 'the meters reset in combat', "\tif InCombat() then return false, 'combat' end\n", '', MT],
+  ['secret values', METER, 'the meters reset while a window reads a secret size', "\t\tif Meter.DetailsSecret() then return false, 'secret' end\n", '', MT],
+  ['profile', METER, 'the meters reset on another ElvUI profile', "\t\tif not Active() then return false, 'inactive' end\n", '', MT],
+  ['extra', METER, 'which windows BANZAI closed not kept (never opened again)', '\t\t\troot.detailsExtra[key][index] = true\n', '', MT],
+  ['weave', METER, 'the rows woven in every meter style', "\treturn Meter.FrameStands() and Theme:DB().detailsStyle == 'WEAVE'", '\treturn Meter.FrameStands()', MT],
+  ['art', METER, 'the skin\'s art not held (Details shows it again)', '\t\tGuard(region, q)\n', '', MT],
+  ['combat', METER, 'the art, the colours and the windows changed in combat', "\tif Busy() then\n\t\tAfterCombat('meter:look', Meter.Look)\n\t\treturn rows, 'later'\n\tend\n", '', MT],
+  // BushidoPrivateRestore
+  ['routing', TRANSFORM, 'BANZAI Weave read as BANZAI Current', "\tif style == 'COMPACT' or style == 'WEAVE' then return style end", "\tif style == 'COMPACT' then return style end", MR],
+  ['kept', RESTORE, 'the rows before Weave never given back', '\t\tif kept and kept[index] then T.DetailsRowGiveBack(row, kept[index]) end\n', '', MR],
+  ['kept', RESTORE, 'Weave\'s own rows kept as the ones to give back', 'if not T.DetailsWeaveHolds(holder.row_info, weave.height / scale, 1 / scale) then db.detailsRowsKept[index] = T.DetailsRowKeep(holder.row_info) end', 'db.detailsRowsKept[index] = T.DetailsRowKeep(holder.row_info)', MR],
+  ['bar call', RESTORE, 'Weave refreshed through the 1.3.0 call (no texture, no colours)', "\t\t\tlocal full = style == 'WEAVE' or (kept and kept[i]) -- the bar's own texture and colours changed too", '\t\t\tlocal full = false', MR],
+  ['layer', RESTORE, '12 put into the layer\'s options (every character\'s signature changes)', 'if plateHeight ~= T.NAMEPLATES.height then opts.plateHeight = plateHeight end', 'opts.plateHeight = plateHeight', MR],
+  ['combat', RESTORE, 'ElvUI\'s nameplates laid out in combat', "\tif InCombatLockdown() then\n\t\tself.plateHeightPending = true\n\t\treturn 'written - ElvUI\\'s nameplates follow when combat ends'\n\tend\n", '', MR],
+];
+// 1.6.0-dev (part 3d): the automatic setup's state machine (the default, the refused / off / applied / away / spec /
+// restored states and their order), its combat wait and the state looked at again after it, the setup's own question,
+// the new character through Character Sync, the away character on the shared profile, a failed apply; the reload
+// question's kill switch; the conflicts' EllesmereUI module rule and the login answer; the login, Apply and Banzai Art
+// gates. No colour, coordinate, size, spacing, border or label is mutated. (node tools/mutate.js 3d)
+const SETUP = 'dist/BushidoPrivateRestore/Setup.lua';
+const CONFLICTS = 'dist/BushidoPrivateRestore/Conflicts.lua';
+const ST = 'test_setup';
+const CF = 'test_conflicts';
+const MUTANTS_3D = [
+  ['default', SETUP, 'the automatic setup off unless it was switched on', 'function Setup.Auto() return DB().autoApply ~= false end', 'function Setup.Auto() return DB().autoApply == true end', ST],
+  ['state', SETUP, 'a refused session still sets itself up', "\tif ns.Conflicts and ns.Conflicts.Refused() then return 'REFUSED' end\n", '', ST],
+  ['state', SETUP, '/banzai autoapply off ignored', "\tif not Setup.Auto() then return 'OFF' end\n", '', ST],
+  ['state', SETUP, 'a profile switched away counts as applied', "\t\tif Current() == T.PROFILE then return 'APPLIED' end\n", "\t\tdo return 'APPLIED' end\n", ST],
+  ['state', SETUP, 'ElvUI\'s spec profiles overridden', "\t\tif SpecProfiles() then return 'SPEC' end\n", '', ST],
+  ['restore', SETUP, 'a restored character set up again', "\tif record and record.restored then return 'RESTORED' end\n", '', ST],
+  ['restore', SETUP, 'the restore looked at before the apply (a character applied again after a restore stays "restored")', "\tlocal record = Record()\n\tif record and record.applied then", "\tlocal record = Record()\n\tif record and record.restored then return 'RESTORED' end\n\tif record and record.applied then", ST],
+  ['combat', SETUP, 'the setup runs in combat', "\tif InCombatLockdown() then\n\t\tSetup.pending = kind\n\t\treturn 'WAIT'\n\tend\n", '', ST],
+  ['combat', SETUP, 'the state not looked at again after combat (a change meanwhile ignored)', "\tif state ~= kind then return 'CHANGED' end\n", '', ST],
+  ['combat', SETUP, 'the end of combat never runs the waiting setup', 'if Setup.pending then Setup.Run(Setup.pending) end', 'if false then Setup.Run(Setup.pending) end', ST],
+  ['question', SETUP, 'the setup\'s own question never asked (the plain one instead)', "\tR.setupRun = kind -- Restore:AskReload asks the setup's question instead of the plain one\n", '', ST],
+  ['new', SETUP, 'a new character applied past Character Sync (no backup of its own BANZAI settings)', "\t\t\tif not ns.Sync then return R:Apply('automatic setup') end", "\t\t\tdo return R:Apply('automatic setup') end", ST],
+  ['away', SETUP, 'an away character\'s shared profile rebuilt (not reused)', "return R:Apply('automatic setup', { reuse = true })", "return R:Apply('automatic setup')", ST],
+  ['failed', SETUP, 'a failed apply reported as set up', 'if not (ok and applied and record and record.applied) then', 'if not ok then', ST],
+  ['reload', RESTORE, '/banzai reloadprompt off ignored', 'if not self:ReloadPrompt() then', 'if false then', ST],
+  ['conflict', CONFLICTS, 'EllesmereUI refused without a frame module', '\t\t\t\tif #found > 0 then', '\t\t\t\tif true then', ST],
+  ['conflict', CONFLICTS, 'the login answer still counts addons that are only enabled', "Conflicts.result = Conflicts.Scan(phase ~= 'login')", 'Conflicts.result = Conflicts.Scan(true)', ST],
+  ['gate', RESTORE, 'the login goes on beside a refused addon', "\tif self:ConflictNotice() then return 'REFUSED' end -- 1.6.0-dev (part 3d): nothing else runs\n", '\tself:ConflictNotice()\n', ST],
+  ['gate', RESTORE, 'Apply runs beside a refused addon', "\tlocal refused = self:Refused() -- 1.6.0-dev (part 3d)\n\tif refused then\n\t\tPrint(ns.Conflicts.Line(refused))\n\t\treturn false\n\tend\n", '', ST],
+  ['art', COMPAT, 'Banzai Art shown beside a refused addon', '\tif Refused() then return false end\n\tlocal E = Engine()', '\tlocal E = Engine()', CF],
+];
+// 1.6.0 (part 3e): the WoW Forever gating rules - the class resource bar by class + talent tree (the map, its class
+// check, no leading tree, an unmapped tree, the tree position, the starter specialisation never read, the Forever Combo
+// Points reading and its ticker), the Shotokan block and its emblem on Forever, the layer / Weave / nameplate height
+// written on Forever, target visibility and the meters on Forever, the automatic setup's component gate (NEW and AWAY).
+// No colour, coordinate, size, spacing, border or label is mutated. (node tools/mutate.js 3e)
+const MUTANTS_3E = [
+  ['map', RESOURCE, 'WoW Forever takes the Retail rules (the class + tree map skipped)', "\tif Forever() then\n\t\tlocal rule = specID and Resource.FOREVER_RULES[specID]", "\tif false then\n\t\tlocal rule = specID and Resource.FOREVER_RULES[specID]", RS],
+  ['map', RESOURCE, 'another class\'s Forever rule taken', "\t\tif rule and rule.class == class then return rule end\n\t\tif specID == nil", "\t\tif rule then return rule end\n\t\tif specID == nil", RS],
+  ['map', RESOURCE, 'a Paladin tree mapped (to Retail\'s Holy Power art)', 'WARRIOR = { [1] = 71, [2] = 72, [3] = 73 }, ROGUE', 'WARRIOR = { [1] = 71, [2] = 72, [3] = 73 }, PALADIN = { [3] = 70 }, ROGUE', RS],
+  ['no tree', RESOURCE, 'every class without a leading tree gets a Retail class bar', 'if specID == nil and Resource.FOREVER_CLASS[class] then return Resource.FOREVER_CLASS[class] end', 'if specID == nil then return Resource.FOREVER_CLASS[class] or Resource.CLASS_DEFAULT[class] end', RS],
+  ['no tree', RESOURCE, 'Warrior and Rogue without a leading tree lose their one resource', 'if specID == nil and Resource.FOREVER_CLASS[class] then return Resource.FOREVER_CLASS[class] end', 'do end', RS],
+  ['unmapped', RESOURCE, 'an unmapped tree reads as "no tree"', 'return (specID == nil) and Resource.FOREVER_NO_TREE or Resource.FOREVER_UNMAPPED', 'return Resource.FOREVER_NO_TREE', RS],
+  ['tree position', RESOURCE, 'the tree position ignored (always the first tree)', 'return class, (map and map[tree.index]) or false', 'return class, (map and map[1]) or false', RS],
+  ['talent tree', RESOURCE, 'WoW Forever reads the specialisation calls instead of the talent trees', "\tif Forever() then\n\t\tlocal tree = ns.Flavor.TalentTree", "\tif false then\n\t\tlocal tree = ns.Flavor.TalentTree", RS],
+  ['combo', RESOURCE, 'Combo Points read with the Retail call (UnitPower) on WoW Forever', "local value = points('player', 'target')", "local value = Fn('UnitPower')('player', rule.power)", RS],
+  ['combo', RESOURCE, 'no target is a withheld value (ElvUI\'s bar), not zero points', '\tif value == nil then value = 0 end -- no target: no points\n', '', RS],
+  ['combo', RESOURCE, 'the Forever points read on the player\'s power events only (a new target never shown)', 'maelstromWeapon = true, combo = true }', 'maelstromWeapon = true }', RS],
+  ['shotokan', SHOTOKAN, 'WoW Forever has no Shotokan block', 'function Shotokan.Supported()\n\treturn true', 'function Shotokan.Supported()\n\treturn not (ns.Flavor and ns.Flavor.IsForever and ns.Flavor.IsForever())', SK],
+  ['shotokan', SHOTOKAN, 'the Forever emblem painted for the borrowed Retail specialisation', "\tif ns.Flavor and ns.Flavor.IsForever and ns.Flavor.IsForever() then\n\t\tlocal Identity = ns.Identity", "\tif false then\n\t\tlocal Identity = ns.Identity", SK],
+  ['layer', RESTORE, 'WoW Forever writes a Shotokan layout as BANZAI SPLIT again', "function Restore.LayerStyle()\n\treturn T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC'))", "function Restore.LayerStyle()\n\tlocal style = T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC'))\n\tif T.IsShotokan(style) and Flavor and Flavor.IsForever() then return 'SPLIT' end\n\treturn style", 'forever_restore'],
+  ['layer', RESTORE, 'WoW Forever writes BANZAI Weave as BANZAI Current', "function Restore:DetailsStyleHere()\n\treturn T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))", "function Restore:DetailsStyleHere()\n\tlocal style = T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))\n\tif style == 'WEAVE' and Flavor and Flavor.IsForever() then return 'CURRENT' end\n\treturn style", MR],
+  ['layer', RESTORE, 'WoW Forever keeps the nameplates at 12', 'if plateHeight ~= T.NAMEPLATES.height then opts.plateHeight = plateHeight end', 'if plateHeight ~= T.NAMEPLATES.height and not (Flavor and Flavor.IsForever()) then opts.plateHeight = plateHeight end', MR],
+  ['target', TARGET, 'WoW Forever draws no target visibility', 'function Target.Supported()\n\treturn true', 'function Target.Supported()\n\treturn not (ns.Flavor and ns.Flavor.IsForever and ns.Flavor.IsForever())', TG],
+  ['meter', METER, 'WoW Forever resets no meter', 'function Meter.Supported()\n\treturn true', 'function Meter.Supported()\n\treturn not (ns.Flavor and ns.Flavor.IsForever and ns.Flavor.IsForever())', MT],
+  ['setup', SETUP, 'WoW Forever sets a new character up with a required component missing', "\treturn Setup.Blocked() and 'BLOCKED' or 'NEW'\nend", "\treturn 'NEW'\nend", ST],
+  ['setup', SETUP, 'WoW Forever switches an away character back with a required component missing', "\t\treturn Setup.Blocked() and 'BLOCKED' or 'AWAY'", "\t\treturn 'AWAY'", ST],
+];
+const SETS = { '3e': MUTANTS_3E, '3d': MUTANTS_3D, '3c': MUTANTS_3C, '3b': MUTANTS_3B, '3a': MUTANTS_3A, '1.5.3': MUTANTS_153, '1.5.2': MUTANTS_152, weave: MUTANTS_WEAVE, dev3: MUTANTS_DEV3, release: MUTANTS_RELEASE, '1.3.2': MUTANTS_132, '1.3.3': MUTANTS_133, '1.3.4': MUTANTS_134, '1.3.5': MUTANTS_135, '1.3.6': MUTANTS_136, '1.3.7': MUTANTS_137, '1.3.8': MUTANTS_138, 'font-bakeoff': MUTANTS_FONT_BAKEOFF, forever: MUTANTS_FOREVER };
 
 function suiteFor(file) {
   if (file.startsWith('dist/BushidoPrivateRestore/')) return 'restore';
@@ -745,7 +961,8 @@ function suiteFor(file) {
   return file.startsWith('dist/') ? 'compat' : 'icons';
 }
 // 1.5.0-dev1: the source a built file comes from (the shared client adapter is one file copied into both addons)
-const sourceOf = (rel) => (/^dist\/[^/]+\/Flavor\.lua$/.test(rel) ? 'shared/Flavor.lua' : rel.replace(/^dist\//, 'addons/'));
+// (1.6.0-dev part 3d: and the list of the addons BANZAI does not run beside)
+const sourceOf = (rel) => { const m = rel.match(/^dist\/[^/]+\/(Flavor|Conflicts)\.lua$/); return m ? `shared/${m[1]}.lua` : rel.replace(/^dist\//, 'addons/'); };
 
 const originals = new Map();
 function restoreAll() { for (const [file, text] of originals) fs.writeFileSync(file, text); originals.clear(); }

@@ -171,7 +171,8 @@ test('the build: both files are in dist/ (what is packaged and deployed), decode
   expect(fs.existsSync(path.join(MEDIA, 'BanzaiBar.tga')), 'BANZAI Smooth\'s file is still built');
   // development evidence stays out of the package: no candidate, no reference, no proof sheet, no image that is not a .tga
   const built = Object.keys(manifest);
-  const weaveFiles = built.filter((f) => /weave/i.test(f)).sort();
+  // (1.6.0-dev: the class resource bar's Mistweaver sprites have "weave" in the specialisation's name - not a weave file)
+  const weaveFiles = built.filter((f) => /weave/i.test(f) && !/^BushidoPrivateCompat\/media\/BanzaiResource\/monk-mistweaver-\w+\.tga$/.test(f)).sort();
   expectEq(weaveFiles.join(','), 'BushidoPrivateCompat/media/BanzaiWeave.tga,BushidoPrivateCompat/media/BanzaiWeaveStrands.tga', 'the only weave files in the build');
   expect(!built.some((f) => /candidate|reference|design-references|docs\/development/i.test(f)), 'no candidate or reference file is built');
   expect(!built.filter((f) => /^BushidoPrivate/.test(f)).some((f) => /\.(png|jpe?g|webp)$/i.test(f)), 'no screenshot or proof image is in the BANZAI addons');
@@ -191,8 +192,8 @@ test('runtime paths: every bar file the built Banzai Art names exists in the bui
   expect(size, 'the sheet\'s size in the addon');
   expectEq(size[1] + 'x' + size[2], W.width + 'x' + W.height, 'the addon counts texels of the sheet the generator makes');
   const toc = read('BushidoPrivateCompat.toc');
-  expect(/## Interface: 120105/.test(toc), 'the Retail / Midnight interface');
-  expect(/## Version: 1\.5\.3\r?$/m.test(toc), 'the release version');
+  expect(/^## Interface:.*\b120105\b/m.test(toc), 'the Retail / Midnight interface');
+  expect(/## Version: 1\.6\.0\r?$/m.test(toc), 'the release version');
 });
 
 test('status bars only: the bar texture is given out in the bar code alone - no panel, window skin, chat, tooltip, tracker, button or PvP code names it, and nothing is written for Details or ElvUI', () => {
@@ -203,7 +204,10 @@ test('status bars only: the bar texture is given out in the bar code alone - no 
     if (calls && f !== 'Theme.lua') callers[f] = calls; // Theme.lua defines them (and names them in its comments)
     if (f !== 'Theme.lua') expect(!/BanzaiWeave/.test(code), `${f} names no weave file itself (Theme.lua owns them)`);
   }
-  expectEq(Object.keys(callers).sort().join(','), 'CastBar.lua,Compat.lua,CooldownBars.lua,Preview.lua,Split.lua,TargetPlate.lua', 'the files that give a bar the texture');
+  // (1.6.0-dev: PlayerBars.lua - the Player's own bars with or without the slashes, BANZAI > APPEARANCE > PLAYER BARS > fill;
+  // part 3b: Shotokan.lua - the Shotokan block's health bar, the same fill choice;
+  // part 3c: Meter.lua - the Details rows in the BANZAI Weave meter style, BANZAI > LAYOUT > DETAILS > Meter style)
+  expectEq(Object.keys(callers).sort().join(','), 'CastBar.lua,Compat.lua,CooldownBars.lua,Meter.lua,PlayerBars.lua,Preview.lua,Shotokan.lua,Split.lua,TargetPlate.lua', 'the files that give a bar the texture');
   for (const f of ['Skins.lua', 'SkinAdapters.lua', 'ChatLayout.lua', 'Tooltip.lua', 'Tracker.lua', 'Bar.lua', 'Info.lua', 'ActionButtons.lua', 'AFK.lua', 'PvPFrames.lua', 'CastHistory.lua', 'Identity.lua', 'Health.lua']) {
     expect(!/BarWeave|barTexture|WeaveEmpty/.test(read(f)), `${f}: no bar texture`);
   }
@@ -212,7 +216,9 @@ test('status bars only: the bar texture is given out in the bar code alone - no 
   expect(/Compat\.WEAVE_SKIP = \{\} /.test(compat), '1.5.2: no dressed unit frame is left out (raid and arena frames take the bar texture too)');
   const restore = path.join(ROOT, 'dist', 'BushidoPrivateRestore');
   const transform = fs.readFileSync(path.join(restore, 'Transform.lua'), 'utf8');
-  expect(!/BANZAI Weave|BanzaiWeave|barTexture/.test(transform), 'the profile writer (ElvUI unit frames, nameplates, Details rows) does not know the weave');
+  // (part 3c: the meter style is named BANZAI Weave in the writer's comments; the file and the setting stay Banzai Art's)
+  expect(!/BanzaiWeave|barTexture/.test(transform), 'the profile writer (ElvUI unit frames, nameplates, Details rows) does not know the weave file or setting');
+  expect(/row\.texture, row\.texture_custom, row\.texture_class_colors, row\.alpha = T\.SMOOTH_TEXTURE,/.test(transform), 'the BANZAI Weave meter rows are written with the smooth texture; Banzai Art lays the strands over them live');
   expect(/T\.SMOOTH_TEXTURE = 'Banzai'/.test(transform), 'the written profiles keep the texture they had');
 });
 

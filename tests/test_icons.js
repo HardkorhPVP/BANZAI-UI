@@ -316,7 +316,11 @@ test('1.3.2 nothing but runtime art deployed: the built media holds the 13 TGAs 
   const dist = path.join(ROOT, 'dist');
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const all = walk(dist);
-  expect(!all.some((f) => /\.jpe?g$/i.test(f) || /Gemini|qa-|provenance|class-sources/i.test(path.basename(f))), 'no source / QA / manifest file in dist');
+  // 1.6.0: the vendored BanzaiSland bundle (byte for byte as its manifest) carries one public class-provenance.json -
+  // runtime file names and sha256, no sources; that exact path is the only exception
+  const BSL_PROVENANCE = path.join(dist, 'BanzaiSland', 'Media', 'Banzai', 'Identity', 'class-provenance.json');
+  expect(!all.some((f) => f !== BSL_PROVENANCE && (/\.jpe?g$/i.test(f) || /Gemini|qa-|provenance|class-sources/i.test(path.basename(f)))), 'no source / QA / manifest file in dist');
+  expect(!all.some((f) => f.startsWith(path.join(dist, 'BanzaiSland')) && /\.(jpe?g|png|psd)$|Gemini|class-sources/i.test(f)), 'no source art in the bundled BanzaiSland either');
   const ids = all.filter((f) => /[\\/]BanzaiIdentity[\\/]/.test(f)).map((f) => path.basename(f)).sort();
   expectEq(ids.join(','), art.CLASSES.map((c) => c + '.tga').join(','), 'BanzaiIdentity: exactly the 13 runtime textures');
   const build = fs.readFileSync(path.join(ROOT, 'tools', 'build.js'), 'utf8').replace(/\/\/[^\n]*/g, '');

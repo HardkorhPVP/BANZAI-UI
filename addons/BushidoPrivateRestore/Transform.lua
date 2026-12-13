@@ -1509,6 +1509,8 @@ function T.ApplyCharacterLayer(p, historical, fonts, opts)
 	Ensure(p, 'movers').LeftChatMover = T.ChatMover(opts.barHeight)
 	T.ApplyChatLayout(p, opts.barHeight) -- 1.5.3: with the panel's size and the tab marks
 	T.ApplyRoleLayout(p, opts.role or 'DPS', historical, opts.roles, opts.roleContext)
+	-- 1.6.0-dev (part 3c): the nameplates' health bar height (opts.plateHeight only where it is not BANZAI's 12)
+	if opts.plateHeight or type(p.nameplates) == 'table' then T.ApplyPlateHeight(p, opts.plateHeight or T.NAMEPLATES.height) end
 	T.ApplyFrameStyle(p, historical, fonts, opts) -- 1.3.0: BANZAI SPLIT over the classic layer (nothing for BANZAI CLASSIC)
 	return p
 end
@@ -1535,8 +1537,17 @@ end
 -- BushidoPrivateRestore with the shared profile); the next layer takes the
 -- record back before anything else, so the classic steps always start from
 -- their own values and BANZAI CLASSIC comes back exactly.
-T.FRAME_STYLES = { 'CLASSIC', 'SPLIT' }
-function T.FrameStyle(style) return (style == 'SPLIT') and 'SPLIT' or 'CLASSIC' end
+-- 1.6.0-dev (part 3b): + the three Shotokan Player layouts (Banzai Art's Shotokan.lua draws the block). Their layer is
+-- BANZAI SPLIT's (Target, Focus, Target-of-Target, party as they are) with the Player's ElvUI frame laid out for the
+-- block instead of the split Player (T.ShotokanLeaves) - recorded and taken back the same way.
+T.FRAME_STYLES = { 'CLASSIC', 'SPLIT', 'SHOTOKAN', 'GHOST', 'SHOTOKANSPLIT' }
+T.SHOTOKAN_STYLES = { SHOTOKAN = true, GHOST = true, SHOTOKANSPLIT = true }
+function T.FrameStyle(style)
+	if style == 'SPLIT' or T.SHOTOKAN_STYLES[style] then return style end
+	return 'CLASSIC'
+end
+function T.IsShotokan(style) return T.SHOTOKAN_STYLES[style] == true end
+T.FRAME_STYLE_LABELS = { CLASSIC = 'BANZAI CLASSIC', SPLIT = 'BANZAI SPLIT', SHOTOKAN = 'SHOTOKAN', GHOST = 'SHOTOKAN GHOST', SHOTOKANSPLIT = 'SHOTOKAN SPLIT' }
 -- the same numbers as Banzai Art's Split.UNITS / TOT / PARTY
 -- 1.3.1 (Darren's runtime correction): Player 24 / Target 21 high (32 / 28 whole pixels at his scale,
 -- the bar thickness on top: thick), the values above the bars and the name / spec lines under them are
@@ -1582,6 +1593,59 @@ function T.SplitGeometry(key, opts)
 	return g
 end
 
+-- 1.6.0-dev (part 3b) THE SHOTOKAN PLAYER FRAME in ElvUI's profile. Banzai Art draws the block (Shotokan.lua) on
+-- ElvUF_Player: the health bar's room stands exactly over the ElvUI frame. The layer gives ElvUI's frame a NOMINAL
+-- size and place, the same for every specialisation (the layer is written before the game names the specialisation):
+-- the text room of the reference art (the Arcane Charges frame, ShotokanArt arcane: x 30 - 404, y 32 - 67 of a 446 x 99
+-- texel sprite) at the class resource bar's scale (resourceScale, 50 - 200 %; 0.5 BANZAI units a texel). In Shotokan
+-- and Shotokan Ghost the room's centre stands at the split Player point (splitPlayerX / Y), in Shotokan Split the hub
+-- (the emblem) does. ElvUI's detached power bar stands in the resource slot (it shows when BANZAI's class resource bar
+-- is not drawn - style Normal, a class switched off), ElvUI's class bar above it. version: a change rewrites a
+-- Shotokan character's layer at its next login.
+T.SHOTOKAN = {
+	version = 1,
+	unit = 0.5, sprite = { w = 446, h = 99 }, room = { 30, 32, 404, 67 },
+	emblem = 48, gap = 4, slot = 12, tuck = 0,
+	scale = { 0.5, 2, 1 },
+}
+
+function T.ShotokanScale(value)
+	local L = T.SHOTOKAN.scale
+	value = tonumber(value)
+	if not value or value ~= value then return L[3] end
+	return math.max(L[1], math.min(L[2], value))
+end
+
+-- the nominal block from the split Player point (BANZAI units): the room (ElvUF_Player: w, h, its centre x, y) and the
+-- resource slot's centre (slotX, slotY) and height
+function T.ShotokanGeometry(style, opts)
+	opts = opts or {}
+	local S = T.SHOTOKAN
+	local s = T.ShotokanScale(opts.resourceScale)
+	local u = S.unit * s
+	local r = S.room
+	local fw, fh = S.sprite.w * u, S.sprite.h * u
+	local roomX = (r[1] + r[3]) / 2 * u - fw / 2 -- the room's centre from the frame's centre
+	local roomY = fh / 2 - (r[2] + r[4]) / 2 * u
+	local g = { scale = s, w = (r[3] - r[1]) * u, h = (r[4] - r[2]) * u, frameW = fw, frameH = fh, gap = S.gap * s }
+	if style == 'SHOTOKANSPLIT' then
+		local reach = (S.emblem / 2 - S.tuck) * s
+		g.x, g.y = -reach - fw / 2 + roomX, roomY
+		g.slotX, g.slotY = reach + fw / 2, 0
+	else
+		local emblem = (style == 'GHOST') and 0 or S.emblem * s
+		local cast = T.SplitGeometry('player', opts).castHeight or 0
+		local slot = math.max(emblem, cast)
+		g.slot = slot
+		-- the room's centre at the point; the resource slot above the frame, the emblem's slot between them
+		g.x, g.y = 0, 0
+		g.slotX = -roomX
+		g.slotY = -roomY + fh / 2 + g.gap + slot + g.gap + fh / 2
+	end
+	g.slotH = fh
+	return g
+end
+
 local function Num(v) return (math.floor(v) == v) and string.format('%d', v) or string.format('%.1f', v) end
 local function Mover(point, rel, x, y) return string.format('%s,ElvUIParent,%s,%s,%s', point, rel, Num(x), Num(y)) end
 
@@ -1620,7 +1684,9 @@ function T.SplitLeaves(p, historical, fonts, opts)
 		target = { rel = 'TOP', x = tx, y = -ty, mover = 'ElvUF_TargetMover', power = 'TargetPowerBarMover' },
 		focus = { rel = 'BOTTOM', x = px + T.SPLIT.focus.dx, y = py + T.SPLIT.focus.dy, mover = 'ElvUF_FocusMover', power = 'FocusPowerBarMover' },
 	}
+	local shotokan = T.IsShotokan(opts.frameStyle) -- 1.6.0-dev (part 3b): the Player's frame is the Shotokan block's
 	for _, key in ipairs(T.SPLIT_UNITS) do
+		if not (shotokan and key == 'player') then
 		local g, a = T.SplitGeometry(key, opts), anchors[key]
 		local specOn = SpecOn(units[key] and units[key].customTexts)
 		unit(key, g.bar, 'width')
@@ -1648,10 +1714,46 @@ function T.SplitLeaves(p, historical, fonts, opts)
 		leaf(Mover('RIGHT', a.rel, a.x - g.inner, a.y), 'movers', a.mover)
 		leaf(Mover('LEFT', a.rel, a.x + g.inner, a.y), 'movers', a.power)
 		noPortrait(key)
+		end
 	end
+	local C = T.SPLIT.classbar
+	if shotokan then
+		-- THE SHOTOKAN PLAYER FRAME: ElvUI's frame the size of the health bar's room, nothing of its own drawn over the
+		-- block (texts, portrait, info panel off; Banzai Art makes its health bar invisible), its power bar and class
+		-- bar detached into the resource slot, its cast bar off while the bamboo cast bar is on (the block's)
+		local k = T.ShotokanGeometry(opts.frameStyle, opts)
+		local specOn = SpecOn(units.player and units.player.customTexts)
+		local w, h = Round(k.w), Round(k.h)
+		unit('player', w, 'width')
+		unit('player', h, 'height')
+		unit('player', false, 'infoPanel', 'enable')
+		unit('player', false, 'portrait', 'enable')
+		if opts.splitCastBar ~= false then unit('player', false, 'castbar', 'enable') end
+		unit('player', true, 'power', 'detachFromFrame')
+		unit('player', w, 'power', 'detachedWidth')
+		unit('player', Round(T.SHOTOKAN.slot * k.scale), 'power', 'height')
+		unit('player', '', 'power', 'text_format')
+		off('player', 'm-Name', 'b-Spec', 'm-Health', 'b-HealthPct', 'm-power')
+		-- the layer's marker (Banzai Art: Split.ProfileSplit / ProfileShotokan / ProfileLines)
+		unit('player', false, 'customTexts', 'b-SplitName', 'enable')
+		unit('player', true, 'customTexts', 'b-SplitName', 'banzaiSplit')
+		unit('player', specOn, 'customTexts', 'b-SplitName', 'banzaiSpec')
+		unit('player', true, 'customTexts', 'b-SplitName', 'banzaiShotokan')
+		leaf(Mover('CENTER', 'BOTTOM', px + k.x, py + k.y), 'movers', 'ElvUF_PlayerMover')
+		leaf(Mover('CENTER', 'BOTTOM', px + k.slotX, py + k.slotY), 'movers', 'PlayerPowerBarMover')
+		unit('player', true, 'classbar', 'detachFromFrame')
+		unit('player', w, 'classbar', 'detachedWidth')
+		unit('player', C.height, 'classbar', 'height')
+		unit('player', w, 'classAdditional', 'width')
+		unit('player', C.height, 'classAdditional', 'height')
+		local top = k.slotY + k.slotH / 2 + k.gap
+		leaf(Mover('BOTTOM', 'BOTTOM', px + k.slotX, py + top), 'movers', 'ClassBarMover')
+		leaf(Mover('BOTTOM', 'BOTTOM', px + k.slotX, py + top + C.additional), 'movers', 'AdditionalPowerMover')
+		noPortrait('player')
+	else
 	-- the class bar and the extra mana bar above the Player's resource bar (1.3.1: above its values, from
 	-- clear of the spell name over the hub to the bar's outer end; 1.3.3: while the bamboo cast bar is on, above it)
-	local g, C = T.SplitGeometry('player', opts), T.SPLIT.classbar
+	local g = T.SplitGeometry('player', opts)
 	local width = g.bar - C.start - C.inset
 	local bottom = Round(g.height / 2) + C.values + C.gap
 	if opts.splitCastBar ~= false then bottom = Round(g.castLift + g.castHeight + C.gap) end
@@ -1662,6 +1764,7 @@ function T.SplitLeaves(p, historical, fonts, opts)
 	unit('player', C.height, 'classAdditional', 'height')
 	leaf(Mover('BOTTOMLEFT', 'BOTTOM', px + g.inner + C.start, py + bottom), 'movers', 'ClassBarMover')
 	leaf(Mover('BOTTOMLEFT', 'BOTTOM', px + g.inner + C.start, py + bottom + C.additional), 'movers', 'AdditionalPowerMover')
+	end
 	-- Focus: its crowd control (the debuffs Banzai lists) above its health bar, clear of the hub
 	for k, v in pairs({ anchorPoint = 'TOPLEFT', growthX = 'RIGHT', xOffset = 0, yOffset = 2, sizeOverride = 18 }) do unit('focus', v, 'debuffs', k) end
 	-- Target-of-Target: one compact bar right of the Target, its name above it, the percent inside
@@ -1697,7 +1800,7 @@ end
 
 function T.ApplyFrameStyle(p, historical, fonts, opts)
 	opts = opts or {}
-	if T.FrameStyle(opts.frameStyle) ~= 'SPLIT' then return false end
+	if T.FrameStyle(opts.frameStyle) == 'CLASSIC' then return false end -- (SPLIT and the Shotokan layouts: the layer)
 	local leaves = T.SplitLeaves(p, historical, fonts, opts)
 	local state = type(opts.splitState) == 'table' and opts.splitState or {}
 	state.snapshot = T.Snapshot(p, leaves)
@@ -1874,8 +1977,11 @@ end
 -- the icon set (BushidoPrivateRestore chooses): Darren's original sheet when
 -- the build made one, else the Fabled class set Jiberish Icons registers with
 -- Details (referenced in place), else Banzai's own class-colour discs.
-T.DETAILS_STYLES = { 'CURRENT', 'COMPACT' }
-function T.DetailsStyle(style) return (style == 'COMPACT') and 'COMPACT' or 'CURRENT' end
+T.DETAILS_STYLES = { 'CURRENT', 'COMPACT', 'WEAVE' } -- 1.6.0-dev (part 3c): + BANZAI Weave (below)
+function T.DetailsStyle(style)
+	if style == 'COMPACT' or style == 'WEAVE' then return style end
+	return 'CURRENT'
+end
 T.DETAILS_COMPACT = { rowHeight = 4, rowGap = 14, rowOffset = -15, iconOffset = 14, iconX = 0, iconY = 5, nameX = 21, nameSize = 12, valueSize = 13, textY = 1 }
 T.DETAILS_ICONS = {
 	banzai = 'Interface\\AddOns\\BushidoPrivateCompat\\media\\BanzaiIdentity\\details-classes',
@@ -1943,9 +2049,112 @@ function T.DetailsCurrentRow(row, historicalRow)
 	return row
 end
 
-function T.StyleDetailsWindows(profile, smooth, fonts, style, iconFile, nameFace)
+-- 1.6.0-dev (part 3c of the ElvUI 1.6.0 port) BANZAI WEAVE, from the EllesmereUI edition 1.1.2 (Panels.DetailsWeaveRow):
+-- the meter rows are BANZAI's unit-frame bars - BANZAI Smooth in the actor's class colour on the unit frames' dark empty
+-- tone (Banzai Art lays the bar texture in use over them: BANZAI Weave's strands), each window exactly `rows` rows
+-- (T.MeterRows, from the window's own height), the specialisation's icon where Details knows it (else the class') as a
+-- square of the row's height at its start, rank and name left, total and per-second right, each `pad` clear of the
+-- bar's ends. rows: how many fit; gap: between two; slack: kept free so the last row always fits; font / pad: UI units.
+-- The text keeps the BANZAI Details profile's own row font (the EllesmereUI edition's is its Information Font).
+T.DETAILS_WEAVE = { rows = 6, gap = 2, slack = 2, font = 12, pad = 5 }
+T.DETAILS_WEAVE_ICONS = { class = 'Interface\\AddOns\\Details\\images\\classes_small', spec = 'Interface\\AddOns\\Details\\images\\spec_icons_normal' }
+T.DETAILS_WEAVE_EMPTY = { 0.1175, 0.145, 0.133 } -- the unit frames' empty tone (Banzai Art Theme.WEAVE.empty, its mean)
+-- the row keys BANZAI Weave writes: what they held before it is kept (BushidoPrivateRestoreDB.detailsRowsKept) and
+-- given back when another style is chosen
+T.DETAILS_WEAVE_KEYS = { 'height', 'space', 'row_offsets', 'texture', 'texture_custom', 'texture_class_colors', 'alpha', 'texture_background',
+	'texture_background_class_color', 'fixed_texture_background_color', 'no_icon', 'start_after_icon', 'icon_file', 'use_spec_icons', 'spec_file',
+	'icon_size_offset', 'icon_offset', 'icon_mask', 'backdrop', 'font_size', 'textL_show_number', 'textR_show_data', 'textR_bracket',
+	'textR_separator', 'fixed_text_color', 'texts' }
+
+-- the row height and the gap for a window `height` high, both in the window's own units (f: UI unit -> window unit,
+-- 1 / its scale): exactly DETAILS_WEAVE.rows rows fit, whatever the window's scale
+function T.MeterRows(height, f)
+	local W = T.DETAILS_WEAVE
+	f = (type(f) == 'number' and f > 0) and f or 1
+	local gap = W.gap * f
+	local pitch = (height - W.slack * f) / W.rows
+	return math.max(1, pitch - gap), gap
+end
+
+local function WeaveText(point, x, justifyH, size, gap)
+	return {
+		anchor = { point = point, relativeTo = 'statusbar', relativePoint = point, x = x, y = 0, gap = gap },
+		justifyH = justifyH, justifyV = 'middle',
+		font = { size = size, outline = T.DETAILS_STYLE.outline },
+		shadow = { color = { 0, 0, 0, 1 }, offset = { 1, -1 } },
+		color = { byClass = false },
+	}
+end
+
+-- one window's rows in BANZAI Weave. height: the window's height in its own units; f: 1 / its scale; ink: the row text
+-- colour (T.DETAILS_STYLE.ink on parchment, else .text)
+function T.DetailsWeaveRow(row, height, f, ink)
+	local W = T.DETAILS_WEAVE
+	f = (type(f) == 'number' and f > 0) and f or 1
+	local rowHeight, gap = T.MeterRows(height, f)
+	local empty, icons = T.DETAILS_WEAVE_EMPTY, T.DETAILS_WEAVE_ICONS
+	local size, pad = W.font * f, W.pad * f
+	ink = ink or T.DETAILS_STYLE.text
+	row.height = rowHeight
+	row.space = type(row.space) == 'table' and T.DeepCopy(row.space) or {}
+	row.space.between, row.space.left, row.space.right = gap, 0, 0
+	row.row_offsets = { left = 0, right = 0, top = 0, bottom = 0 }
+	row.texture, row.texture_custom, row.texture_class_colors, row.alpha = T.SMOOTH_TEXTURE, '', true, 1
+	row.texture_background, row.texture_background_class_color = T.SMOOTH_TEXTURE, false
+	row.fixed_texture_background_color = { empty[1], empty[2], empty[3], 1 }
+	row.no_icon, row.start_after_icon = false, true
+	row.icon_file, row.use_spec_icons, row.spec_file = icons.class, true, icons.spec
+	row.icon_size_offset, row.icon_offset, row.icon_mask = 0, { 0, 0 }, ''
+	if type(row.backdrop) == 'table' then
+		row.backdrop = T.DeepCopy(row.backdrop)
+		row.backdrop.enabled = false
+	end
+	row.font_size = size
+	row.textL_show_number = true
+	row.textR_show_data = { true, true, false }
+	row.textR_bracket, row.textR_separator = '(', 'NONE'
+	row.fixed_text_color = { ink[1], ink[2], ink[3], 1 }
+	row.texts = {
+		[1] = WeaveText('left', pad, 'left', size),
+		[2] = WeaveText('right', -73 * f - pad, 'right', size, -4 * f),
+		[3] = WeaveText('right', -38 * f - pad, 'right', size, -4 * f),
+		[4] = WeaveText('right', -pad, 'right', size),
+		__version = 1,
+	}
+	return row
+end
+
+-- is this row table still what BANZAI Weave set (a Details skin or profile change writes its own)?
+function T.DetailsWeaveHolds(row, height, f)
+	if type(row) ~= 'table' then return false end
+	local rowHeight = T.MeterRows(height, f)
+	return type(row.height) == 'number' and math.abs(row.height - rowHeight) < 0.05 and row.texture == T.SMOOTH_TEXTURE
+		and row.texture_class_colors == true and row.no_icon == false and row.use_spec_icons == true and row.icon_file == T.DETAILS_WEAVE_ICONS.class
+end
+
+-- what a row's Weave keys hold now, and giving it back
+function T.DetailsRowKeep(row)
+	local kept = { values = {}, had = {} }
+	for _, key in ipairs(T.DETAILS_WEAVE_KEYS) do
+		kept.had[key] = row[key] ~= nil
+		kept.values[key] = T.DeepCopy(row[key])
+	end
+	return kept
+end
+function T.DetailsRowGiveBack(row, kept)
+	if type(row) ~= 'table' or type(kept) ~= 'table' or type(kept.had) ~= 'table' then return false end
+	for key, had in pairs(kept.had) do
+		if had then row[key] = T.DeepCopy(kept.values[key]) else row[key] = nil end
+	end
+	return true
+end
+
+-- 1.6.0-dev (part 3c) weave: { height = the window's height in UI units, ink = the row text colour } for BANZAI Weave;
+-- returns the windows styled and, for WEAVE, each window's rows as they were before it (T.DetailsRowKeep, by index)
+function T.StyleDetailsWindows(profile, smooth, fonts, style, iconFile, nameFace, weave)
 	local S = T.DETAILS_STYLE
 	local n = 0
+	local kept = nil
 	profile.righttext_simple_formatting = T.DeepCopy(S.values)
 	for index, window in pairs(type(profile.instances) == 'table' and profile.instances or {}) do
 		if type(window) == 'table' then
@@ -1976,11 +2185,42 @@ function T.StyleDetailsWindows(profile, smooth, fonts, style, iconFile, nameFace
 				row.texts = T.DetailsRowTexts()
 				if smooth ~= false then row.overlay_texture = T.SMOOTH_TEXTURE end
 				if T.DetailsStyle(style) == 'COMPACT' then T.DetailsCompactRow(row, iconFile, nameFace) end -- 1.3.0 (1.3.1: the names' face)
+				if T.DetailsStyle(style) == 'WEAVE' then -- 1.6.0-dev (part 3c): over the CURRENT rows, which are kept
+					kept = kept or {}
+					kept[index] = T.DetailsRowKeep(row)
+					local scale = (type(window.window_scale) == 'number' and window.window_scale > 0) and window.window_scale or 1
+					local height = (type(weave) == 'table' and weave.height) or T.DETAILS_LAYOUT.height
+					T.DetailsWeaveRow(row, height / scale, 1 / scale, type(weave) == 'table' and weave.ink or nil)
+				end
 			end
 			n = n + 1
 		end
 	end
-	return n
+	return n, kept
+end
+
+-- 1.6.0-dev (part 3c of the ElvUI 1.6.0 port) THE NAMEPLATES' HEALTH BAR HEIGHT (BANZAI > APPEARANCE > TARGET VISIBILITY >
+-- Nameplate height, /banzai target height): the BANZAI ElvUI profile's nameplate health bars and Eltruism's in / out of
+-- combat heights around it (12 is exactly what T.ApplyNameplates and the Eltruism payload always gave: 12, 13 in combat,
+-- 11 out of it). Returns the height written.
+function T.PlateHeight(h)
+	h = tonumber(h)
+	if not h or h ~= h then return T.NAMEPLATES.height end
+	return math.floor(math.max(12, math.min(40, h)) + 0.5)
+end
+function T.ApplyPlateHeight(p, h)
+	h = T.PlateHeight(h)
+	local units = Ensure(Ensure(p, 'nameplates'), 'units')
+	for _, unit in ipairs(T.NAMEPLATE_UNITS) do
+		Ensure(Ensure(units, unit), 'health').height = h
+	end
+	local elt = p.ElvUI_EltreumUI
+	local options = type(elt) == 'table' and type(elt.nameplates) == 'table' and elt.nameplates.nameplateOptions or nil
+	if type(options) == 'table' then
+		options.incombatHeight = h + 1
+		options.outofcombatHeight = h - 1
+	end
+	return h
 end
 
 ---------------------------------------------------------------------------

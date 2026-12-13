@@ -2,13 +2,13 @@
 
 **A complete BANZAI visual overhaul for ElvUI on World of Warcraft Retail and WoW Forever.** Bamboo construction, a green → emerald → violet → purple identity gradient, and Darren's original BANZAI class artwork for all thirteen classes - applied over ElvUI, switchable per character, syncable across your characters and fully reversible.
 
-Two layouts (**BANZAI CLASSIC** with class circles, or **BANZAI SPLIT** with health left, resource right and a central identity + cast hub). One panel material for Chat, Details, Minimap and BUFFS - **GLASS**, **SOLID** or **HARDKORH PARCHMENT** behind a **CLASS**, **BANZAI** or **HARDKORH** border. Banzai Objectives tracker, Cast History, AFK treatment and a role-aware PvP presentation. **Character Sync** carries the approved look from one Master Character to the others when you ask it to. **Restore Pre-Banzai** puts ElvUI, Details and your tracker back the way they were. Display-font choices under APPEARANCE → FONTS; BANZAI Default = Shojumaru at 105 %.
+Five layouts (**BANZAI CLASSIC** with class circles, **BANZAI SPLIT** with health left, resource right and a central identity + cast hub, and from 1.6.0 **Shotokan**, **Shotokan Ghost** and **Shotokan Split**). From 1.6.0 also BANZAI's own **class resource bars**, **target visibility** (target ring and arrow, focus ring, bigger target nameplate, fainter other plates), **BANZAI Weave meters** with an automatic meter reset, and the **automatic setup** once per character. One panel material for Chat, Details, Minimap and BUFFS - **GLASS**, **SOLID** or **HARDKORH PARCHMENT** behind a **CLASS**, **BANZAI** or **HARDKORH** border. Banzai Objectives tracker, Cast History, AFK treatment and a role-aware PvP presentation. **Character Sync** carries the approved look from one Master Character to the others when you ask it to. **Restore Pre-Banzai** puts ElvUI, Details and your tracker back the way they were. Display-font choices under APPEARANCE → FONTS; BANZAI Default = Shojumaru at 105 %.
 
 Settings: **ElvUI options → BANZAI** or `/banzai`. Status: `/banzai status`. Restore: `/banzai restore`.
 
-**Requires** **ElvUI** and **JiberishMedia** (a separate download under its own licence; not included). Optional: Details!, ElvUI_mMediaTag + !mMT_MediaPack, ElvUI_EltreumUI (Eltruism), JiberishIcons, BanzaiSland, !KalielsTracker, MinimapButtonButton; on WoW Forever also Zygor Guides Viewer and Baganator for their optional window skins.
+**Requires** **ElvUI** and **JiberishMedia** (a separate download under its own licence; not included). **BanzaiSland** comes in the zip (1.6.0). Optional: Details!, ElvUI_mMediaTag + !mMT_MediaPack, ElvUI_EltreumUI (Eltruism), JiberishIcons, !KalielsTracker, MinimapButtonButton; on WoW Forever also Zygor Guides Viewer and Baganator for their optional window skins.
 
-**One package for two clients:** World of Warcraft Retail 12.1.5 (Interface 120105) and WoW Forever 1.60.1 (Interface 16001). On WoW Forever BANZAI adapts to talent trees, leaves out what that game does not have, and adds optional **Window Skins** for the game's own windows, Zygor and Baganator - see [WoW Forever](docs/banzai-ui/WOW-FOREVER.md) and [Window skins](docs/banzai-ui/WINDOW-SKINS.md). Known there: dedicated live healer-layout and PvP / Arena / Battleground validation is deferred, and the own-cooldown bars show nothing yet.
+**One package for two clients:** World of Warcraft Retail 12.1.7 and 12.1.5 (Interface 120107, 120105) and WoW Forever 1.60.1 (Interface 16001). On WoW Forever BANZAI adapts to talent trees, leaves out what that game does not have, and adds optional **Window Skins** for the game's own windows, Zygor and Baganator - see [WoW Forever](docs/banzai-ui/WOW-FOREVER.md) and [Window skins](docs/banzai-ui/WINDOW-SKINS.md). Known there: dedicated live healer-layout and PvP / Arena / Battleground validation is deferred, and the own-cooldown bars show nothing yet.
 
 > BANZAI UI grew out of a private restoration of the JiberishUI Shinto/Bushido look and is published with the permission Darren established with its original author. The original author does not endorse, support or maintain BANZAI UI; please do not contact JiberishUI about it.
 
@@ -17,8 +17,8 @@ Credits: [BANZAI-UI-CREDITS.md](credits/BANZAI-UI-CREDITS.md) · Notices: [THIRD
 ### Install
 
 1. Install ElvUI and JiberishMedia.
-2. Unzip `BANZAI-UI-1.5.3.zip` and copy both folders - `BushidoPrivateCompat` (shown in game as **Banzai Art**) and `BushidoPrivateRestore` (shown as **Banzai**) - into `World of Warcraft\_retail_\Interface\AddOns\` (Retail) or `World of Warcraft\_forever_\Interface\AddOns\` (WoW Forever).
-3. Start the game, make sure **Banzai** and **Banzai Art** are enabled, log in and type `/banzai`.
+2. Unzip `BANZAI-UI-1.6.0.zip` and copy all three folders - `BushidoPrivateCompat` (shown in game as **Banzai Art**), `BushidoPrivateRestore` (shown as **Banzai**) and `BanzaiSland` - into `World of Warcraft\_retail_\Interface\AddOns\` (Retail) or `World of Warcraft\_forever_\Interface\AddOns\` (WoW Forever).
+3. Start the game, make sure **Banzai**, **Banzai Art** and **BanzaiSland** are enabled and log in. BANZAI sets itself up once on each character and asks one reload question (`/banzai autoapply off` turns that off); `/banzai` opens the settings.
 
 The folder names are kept for saved-variable continuity; the in-game names are Banzai and Banzai Art.
 

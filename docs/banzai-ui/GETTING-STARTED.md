@@ -12,7 +12,7 @@ The pages are listed on the left: **HOME, APPEARANCE, UNIT FRAMES, PVP, ACTION B
 
 ## Apply BANZAI
 
-Nothing applies by itself. On **HOME** > **APPLY / REPAIR** press **Apply / repair Banzai**. The confirmation (*APPLY BANZAI to this character?*) lists exactly what will be written. Your current ElvUI layout, Details layout and tracker state are recorded first so you can go back. Press **Reload UI** when prompted.
+From 1.6.0 BANZAI applies itself at a character's first login and asks one reload question (`/banzai autoapply off` turns that off). By hand: on **HOME** > **APPLY / REPAIR** press **Apply / repair Banzai**. The confirmation (*APPLY BANZAI to this character?*) lists exactly what will be written. Your current ElvUI layout, Details layout and tracker state are recorded first so you can go back. Press **Reload UI** when prompted.
 
 The same button on an already-applied character acts as a repair: it writes the full BANZAI setup again without losing your saved pre-BANZAI snapshot.
 
@@ -37,7 +37,9 @@ Once one character looks right, make it the **Banzai Master** (CHARACTER SYNC > 
 | `/banzai` | opens the settings |
 | `/banzai status` | prints version, profile, theme, panel style, frame style, sync state and more |
 | `/banzai apply` | the same as HOME > Apply / repair Banzai |
-| `/banzai restore` | the same as BACKUP & RESTORE > Restore pre-Banzai settings |
+| `/banzai restore` | the same as BACKUP & RESTORE > Restore pre-Banzai settings (that character then stays off until you apply BANZAI again) |
+| `/banzai autoapply on` / `off` | BANZAI sets itself up once on every character (on by default) / by hand only |
+| `/banzai reloadprompt on` / `off` | the "Reload now / Later" question / one chat line instead |
 | `/banzai theme vibrant` / `/banzai theme class` | switches the frame theme |
 
 ## Going back

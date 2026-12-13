@@ -11,6 +11,9 @@
 //   BushidoPrivateRestore/  Banzai (settings, Character Sync, Restore Pre-Banzai)     - from dist/
 //   BushidoPrivateRestore/docs/  the user documentation and notices from docs/banzai-ui/ (1.5.0: the public
 //                                documentation folder itself, so the public source reproduces the package)
+//   BanzaiSland/            1.6.0: BanzaiSland, bundled as its own folder - from dist/, which the build copied from
+//                           vendor/BanzaiSland; checked here once more against vendor/banzaisland-bundle-manifest.json
+//                           (every file's size and SHA-256: byte for byte the BanzaiSland release tree's bundle copy)
 // JiberishMedia is a separately distributed dependency (its own licence) and is NOT packaged; the
 // installation guide names it with ElvUI as required.
 //
@@ -29,7 +32,13 @@ const RELEASE_DIR = path.join(ROOT, 'release');
 const DOCS_DIR = path.join(ROOT, 'docs', 'banzai-ui');
 // the game clients a TOC interface number belongs to (release.json flavor names; WoW Forever is 16xxx)
 const FLAVOR = (n) => (n >= 16000 && n < 17000 ? 'forever' : 'mainline');
+// 1.6.0-dev (part 3d): the clients of the TOC's interfaces, Retail first and the newest interface of a client first (a TOC
+// may name two Retail patches, 120107 and 120105: a reader that takes the first entry of a client takes the live one)
+const CLIENTS = (interfaces) => interfaces.map((n) => ({ flavor: FLAVOR(n), interface: n })).sort((a, b) => (a.flavor === b.flavor ? b.interface - a.interface : (a.flavor < b.flavor ? 1 : -1)));
 const ADDONS = ['BushidoPrivateCompat', 'BushidoPrivateRestore'];
+// 1.6.0: the bundled addon (its own version and TOCs; never part of the BANZAI version or interface checks)
+const banzaisland = require('./lib/banzaisland');
+const BUNDLED = [banzaisland.FOLDER];
 const PRODUCT = 'BANZAI-UI';
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
@@ -83,21 +92,27 @@ const TEXT = /\.(lua|toc|md|txt|json|xml)$/i;
 const FORBIDDEN_FILES = [
   [/\.(jpe?g|png|psd|ai|xcf|bak|tmp|log|dmp|zip|7z|rar)$/i, 'source image / scratch / archive / log / crash dump'],
   [/(^|\/)(\.git|\.vscode|tests?|tools|upstream|backups?|dist|release|WTF|SavedVariables|design-references|build)\//i, 'development or private folder'],
-  [/Gemini|Thumbs\.db|\.DS_Store|\.lua\.bak$|LiveHud|class-sources|provenance\.json/i, 'Gemini source, OS cache, scratch, the abandoned Live HUD or an identity source manifest'],
+  // 1.6.0: BanzaiSland's public class-provenance.json (runtime file names and sha256 only, no sources) ships inside the
+  // vendored bundle, which is byte for byte as BSL2's manifest; that one path is noted, every other provenance file is refused
+  [/Gemini|Thumbs\.db|\.DS_Store|\.lua\.bak$|LiveHud|class-sources|provenance\.json/i, 'Gemini source, OS cache, scratch, the abandoned Live HUD or an identity source manifest', (f) => f === 'BanzaiSland/Media/Banzai/Identity/class-provenance.json'],
   [/WantCoffee|WantBanzai|Changchangwoodcut|RootsOfChina|Odishi/i, 'a font that is not shipped'],
   [/PVPVCR|Sylvanas|\bPS[_-]/i, 'PVPVCR or PS material'],
   [/FOREVER-PROOF|FOREVER-PREP|mutation-|EVIDENCE\.md|build-manifest|\.sha256$|release\.json$/i, 'a proof document, mutation output or build record'],
 ];
+// 1.6.0: the vendored BanzaiSland bundle cannot be edited (byte for byte), so its font notices and its changelog's permanent
+// invite get the same allowances as BANZAI's own font notices and user docs - for those exact BanzaiSland paths only
+const BSL_FONT_NOTICE = (f) => /^BanzaiSland\/Media\/Banzai\/Fonts\/[^/]+\.txt$/.test(f);
+const FONT_NOTICE = (f) => /\/media\/fonts\/[^/]+\.txt$/.test(f) || BSL_FONT_NOTICE(f);
 const USERNAME = (process.env.USERPROFILE || process.env.HOME || '').split(/[\\/]/).pop() || 'no-local-user'; // the local account name must never appear in a package
 const PATTERNS = [
   { re: new RegExp(USERNAME, 'i'), what: "Darren's local Windows username" },
-  { re: /[A-Za-z]:\\(?!\\)/, what: 'an absolute Windows path (drive letter)', allow: (f) => /\/media\/fonts\/[^/]+\.txt$/.test(f) }, // a font author's verbatim install note (C:\WINDOWS\Fonts)
+  { re: /[A-Za-z]:\\(?!\\)/, what: 'an absolute Windows path (drive letter)', allow: FONT_NOTICE }, // a font author's verbatim install note (C:\WINDOWS\Fonts)
   { re: /(\/Users\/|\/home\/|C:\/Users)/, what: 'an absolute user path' },
-  { re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, what: 'an e-mail address', allow: (f) => /\/media\/fonts\/[^/]+\.txt$/.test(f) || /\/docs\//.test(f) }, // a font notice's own contact, or a support address in the user docs
+  { re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, what: 'an e-mail address', allow: (f) => FONT_NOTICE(f) || /\/docs\//.test(f) }, // a font notice's own contact, or a support address in the user docs
   { re: /\bSFC\b|Dataverse/, what: 'SFC / Dataverse data' },
   // (1.5.0: the project's public community invite - the one in the public README - may stand in the user documentation; nothing else of Discord.
   //  2026-12-12: the permanent invite edwwzTbWBd, or Z2pBTcwMnF (Darren 08:12 UTC, job BZB-20261212-175540-ELVD); sv2WNwk2WZ has expired)
-  { re: /discord\.gg\/|discord\.com\/(api\/webhooks|channels)|discordapp/i, what: 'private Discord data', allow: (f, line) => /\/docs\//.test(f) && /https:\/\/discord\.gg\/(edwwzTbWBd|Z2pBTcwMnF)\b/.test(line || '') && !/webhooks|channels|discordapp/i.test(line || '') },
+  { re: /discord\.gg\/|discord\.com\/(api\/webhooks|channels)|discordapp/i, what: 'private Discord data', allow: (f, line) => (/\/docs\//.test(f) || f === 'BanzaiSland/CHANGELOG.md') && /https:\/\/discord\.gg\/(edwwzTbWBd|Z2pBTcwMnF)\b/.test(line || '') && !/webhooks|channels|discordapp/i.test(line || '') },
   { re: /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_-]{30,}/, what: 'an API token, secret or access key' },
   { re: /Bushido-Private-Restoration-Backups|BANZAISLAND-Backups|predeploy-\d{8}/, what: 'a private backup path' },
   { re: /BANZAI-UI-Forever-Backups|forever-dev\d+-\d{8}/, what: 'a private backup path' },
@@ -115,7 +130,11 @@ const PATTERNS = [
 function scan(files, read) {
   const hits = [], allowed = [];
   for (const rel of files) {
-    for (const [re, what] of FORBIDDEN_FILES) if (re.test(rel)) hits.push({ file: rel, what: `forbidden file: ${what}` });
+    for (const [re, what, except] of FORBIDDEN_FILES) {
+      if (!re.test(rel)) continue;
+      const rec = { file: rel, what: `forbidden file: ${what}` };
+      if (except && except(rel)) allowed.push(rec); else hits.push(rec);
+    }
     if (!TEXT.test(rel)) continue;
     const text = read(rel).toString('utf8');
     for (const p of PATTERNS) {
@@ -161,6 +180,22 @@ function main() {
     if (expected !== got) throw new Error(`${addon}: ${got} files built, the manifest lists ${expected}`);
   }
   console.log(`build ${version}: ${entries.length} addon files match the manifest`);
+  // 1.6.0: BanzaiSland - the build's copy, and that copy exactly the vendored release tree's (its own manifest)
+  for (const addon of BUNDLED) {
+    const dir = path.join(DIST, addon);
+    if (!fs.existsSync(dir)) throw new Error(`no dist/${addon}: run npm run build first`);
+    const files = new Map();
+    for (const rel of walk(dir)) {
+      const data = fs.readFileSync(path.join(dir, rel));
+      const key = `${addon}/${rel}`;
+      if (manifest[key] !== sha1(data)) throw new Error(`dist differs from build-manifest.json: ${key} - run npm run build`);
+      files.set(rel, data);
+      entries.push({ name: key, data });
+    }
+    const check = banzaisland.verify(files);
+    if (!check.ok) throw new Error(`${addon} is not the vendored BanzaiSland ${check.version}:\n  ${check.problems.join('\n  ')}`);
+    console.log(`bundled ${addon} ${check.version} (${String(check.commit).slice(0, 7)}): ${check.files} files, byte for byte as its manifest`);
+  }
   // the user documentation rides inside the settings addon
   if (fs.existsSync(DOCS_DIR)) {
     for (const rel of walk(DOCS_DIR)) entries.push({ name: `BushidoPrivateRestore/docs/${rel}`, data: fs.readFileSync(path.join(DOCS_DIR, rel)) });
@@ -172,7 +207,7 @@ function main() {
   const byName = new Map(entries.map((e) => [e.name, e.data]));
   const { hits, allowed } = scan(entries.map((e) => e.name), (rel) => byName.get(rel));
   for (const h of hits) console.log(`SCAN FAIL ${h.file}${h.line ? ':' + h.line : ''}: ${h.what}${h.sample ? ` (${h.sample})` : ''}`);
-  for (const a of allowed) console.log(`scan note ${a.file}:${a.line}: ${a.what} - allowed (notice / documentation statement)`);
+  for (const a of allowed) console.log(`scan note ${a.file}${a.line ? `:${a.line}` : ''}: ${a.what} - allowed (notice / documentation statement)`);
   if (hits.length) { console.log(`\nrelease: public-content scan failed (${hits.length}); no package produced`); process.exit(1); }
   console.log(`public-content scan: ${entries.length} files clean (${allowed.length} documented allowance(s))`);
 
@@ -192,12 +227,13 @@ function main() {
   const interfaces = ADDONS.map((a) => (fs.readFileSync(path.join(DIST, a, a + '.toc'), 'utf8').match(/^## Interface:\s*(.+)$/m) || [])[1] || '')
     .map((line) => line.split(',').map((x) => Number(x.trim())).filter(Boolean).sort((x, y) => x - y));
   if (JSON.stringify(interfaces[0]) !== JSON.stringify(interfaces[1]) || !interfaces[0].length) throw new Error('the two TOCs do not name the same interfaces: ' + JSON.stringify(interfaces));
-  const metadata = interfaces[0].map((n) => ({ flavor: FLAVOR(n), interface: n })).sort((a, b) => (a.flavor < b.flavor ? 1 : -1));
+  const metadata = CLIENTS(interfaces[0]);
   const releaseJson = { releases: [{ name: 'BANZAI UI', version, filename: path.basename(zip), nolib: false, metadata }] };
   fs.writeFileSync(path.join(RELEASE_DIR, 'release.json'), JSON.stringify(releaseJson, null, 2) + '\n');
 
   const record = {
-    product: 'BANZAI UI', version, addons: ADDONS, dependenciesNotPackaged: ['ElvUI', 'JiberishMedia'],
+    product: 'BANZAI UI', version, addons: ADDONS, bundled: BUNDLED.map((name) => ({ name, version: banzaisland.readManifest().version, commit: banzaisland.readManifest().source.commit, files: entries.filter((e) => e.name.startsWith(name + '/')).length })),
+    folders: [...new Set(entries.map((e) => e.name.split('/')[0]))].sort(), dependenciesNotPackaged: ['ElvUI', 'JiberishMedia'],
     package: path.relative(ROOT, zip).replace(/\\/g, '/'), sha256: hash, bytes: fs.statSync(zip).size, files: entries.length, deterministic: true,
     clients: metadata, scan: { clean: hits.length === 0, allowed }, at: new Date().toISOString(),
   };
@@ -208,4 +244,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error('RELEASE STOPPED: ' + e.message); process.exit(1); }
 }
-module.exports = { scan, writeZip, PATTERNS, FORBIDDEN_FILES, FLAVOR };
+module.exports = { scan, writeZip, PATTERNS, FORBIDDEN_FILES, FLAVOR, CLIENTS, ADDONS, BUNDLED };

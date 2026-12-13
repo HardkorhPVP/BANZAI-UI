@@ -216,6 +216,39 @@ function Options.ClientText()
 	return table.concat(lines, '\n')
 end
 
+-- 1.6.0-dev (part 3d): the automatic setup, one line (Setup.lua)
+function Options.SetupText()
+	local setup = ns.Setup
+	if not setup then return '-' end
+	local state = setup.State()
+	local color = (state == 'APPLIED') and EMERALD or ((state == 'REFUSED') and { 1, 0.3, 0.3 } or { 1, 0.8, 0.2 })
+	return (setup.Auto() and Color('ON', EMERALD) or Color('OFF', { 1, 0.8, 0.2 })) .. '   ' .. Color(setup.STATE_TEXT[state] or state, color)
+end
+
+-- 1.6.0-dev (part 3d): the addons BANZAI does not run beside, or runs beside with a warning (Conflicts.lua); '' when none
+function Options.ConflictText()
+	local conflicts = ns.Conflicts
+	if not conflicts then return '' end
+	local result = conflicts.Result()
+	local lines = {}
+	for _, hit in ipairs(result.refused) do lines[#lines + 1] = Color('BANZAI IS OFF: ', { 1, 0.3, 0.3 }) .. conflicts.Line(hit) end
+	for _, hit in ipairs(result.warned) do lines[#lines + 1] = Color('NOTE: ', { 1, 0.8, 0.2 }) .. conflicts.WarnLine(hit) end
+	return table.concat(lines, '\n')
+end
+-- 1.6.0 (part 3e): the bundled BanzaiSland, one line (Restore:BanzaiSlandLine)
+function Options.BanzaiSlandText()
+	local R = ns.Restore
+	if not (R and R.BanzaiSlandLine) then return '-' end
+	local ok, line = pcall(R.BanzaiSlandLine, R)
+	if not ok then return Muted('-') end
+	return (_G.BanzaiSlandAPI and Color(line, EMERALD)) or Color(line, { 1, 0.8, 0.2 })
+end
+
+function Options.Refused()
+	local conflicts = ns.Conflicts
+	return (conflicts and conflicts.Refused()) and true or false
+end
+
 function Options.HomeText()
 	local E = Engine()
 	local record = Record()
@@ -236,9 +269,12 @@ function Options.HomeText()
 		Muted(forever and 'FRAME LAYOUT' or 'SPEC ROLE') .. '   ' .. Color(Options.CurrentRole(), EMERALD),
 		Muted('ELVUI PROFILE') .. '   ' .. tostring(E and E.data and E.data:GetCurrentProfile() or '-'),
 		Muted('BANZAI') .. '   ' .. ((record and record.applied) and Color('ACTIVE  (applied ' .. tostring(record.applied.time) .. ')', EMERALD) or Color('NOT APPLIED ON THIS CHARACTER', { 1, 0.8, 0.2 })),
+		-- 1.6.0-dev (part 3d): the automatic setup and what it means for this character (Setup.lua)
+		Muted('AUTOMATIC SETUP') .. '   ' .. Options.SetupText(),
 		Muted('CHARACTER SYNC') .. '   ' .. Options.SyncBadge(),
 		Muted('BANZAI MASTER') .. '   ' .. (master and tostring(master.key) or Muted('none yet')),
 		Muted('FRAME THEME') .. '   ' .. tostring(art and art:GetTheme() or '-'),
+		Muted('BANZAISLAND') .. '   ' .. Options.BanzaiSlandText(), -- 1.6.0 (part 3e): bundled as its own folder
 		Muted('COMPONENTS') .. '   ' .. (active == total and Color(string.format('%d of %d active', active, total), EMERALD) or Color(string.format('%d of %d active', active, total), { 1, 0.8, 0.2 })),
 	}
 	return table.concat(lines, '\n')
@@ -567,7 +603,7 @@ end
 -- BANZAI category is selected. Never in combat: a short message, nothing
 -- queued for later.
 Options.PAGE_KEYS = {}
-for _, p in ipairs({ 'home', 'appearance', 'unitframes', 'pvp', 'actionbars', 'layout', 'sync', 'components', 'tooltips', 'afk', 'backup', 'about' }) do Options.PAGE_KEYS[p] = true end
+for _, p in ipairs({ 'home', 'appearance', 'unitframes', 'resource', 'pvp', 'actionbars', 'layout', 'sync', 'components', 'tooltips', 'afk', 'backup', 'about' }) do Options.PAGE_KEYS[p] = true end
 function Options.Open(page)
 	page = Options.PAGE_KEYS[page] and page or 'home'
 	if InCombatLockdown() then
@@ -598,7 +634,7 @@ _G.BanzaiOpenSettings = Options.Open -- the BANZAI wordmark (BushidoPrivateCompa
 -- built by the same few helpers below so they look and size alike. Green /
 -- purple is the identity; amber / red only ever mark a warning.
 Options.PAGES = {
-	{ 'home', 'HOME' }, { 'appearance', 'APPEARANCE' }, { 'unitframes', 'UNIT FRAMES' }, { 'pvp', 'PVP' },
+	{ 'home', 'HOME' }, { 'appearance', 'APPEARANCE' }, { 'unitframes', 'UNIT FRAMES' }, { 'resource', 'CLASS RESOURCE', 35 }, { 'pvp', 'PVP' }, -- 1.6.0-dev: CLASS RESOURCE (between UNIT FRAMES and PVP)
 	{ 'actionbars', 'ACTION BARS' }, { 'layout', 'LAYOUT' }, { 'sync', 'CHARACTER SYNC' }, { 'components', 'COMPONENTS' },
 	{ 'tooltips', 'TOOLTIPS' }, { 'afk', 'AFK SCREEN' }, { 'backup', 'BACKUP & RESTORE' }, { 'about', 'ABOUT' },
 }
@@ -650,18 +686,43 @@ function Options.FrameStyle()
 	return T.FrameStyle(art and art:Get('frameStyle'))
 end
 
-function Options.NotSplit() return Options.FrameStyle() ~= 'SPLIT' end
+function Options.NotSplit() return Options.FrameStyle() == 'CLASSIC' end -- (1.6.0-dev part 3b: the Shotokan layouts carry the split layer)
 
--- the style this session runs and the one chosen (they differ until the reload)
+-- the style this session runs and the one chosen (they differ until the reload; one Shotokan layout to another applies
+-- at once)
 function Options.FrameStyleText()
-	local art = Art()
-	local session = art and art.Split and art.Split.Session and art.Split:Session()
-	local now = session and 'SPLIT' or 'CLASSIC'
+	local now = ns.Restore.SessionStyle()
 	local chosen = Options.FrameStyle()
-	local text = Muted('This session: ') .. Color('BANZAI ' .. now, EMERALD)
-	if chosen ~= now then text = text .. Muted('   -   chosen: ') .. Color('BANZAI ' .. chosen, { 1, 0.8, 0.2 }) .. Muted(' (a reload applies it)') end
+	local text = Muted('This session: ') .. Color(T.FRAME_STYLE_LABELS[now], EMERALD)
+	if chosen ~= now then text = text .. Muted('   -   chosen: ') .. Color(T.FRAME_STYLE_LABELS[chosen], { 1, 0.8, 0.2 }) .. Muted(' (a reload applies it)') end
 	return text
 end
+
+-- 1.6.0-dev (part 3b) the Shotokan layouts' choices (Banzai Art's Shotokan.lua: at once)
+function Options.ShotokanModule()
+	local art = Art()
+	return art and art.Shotokan or nil
+end
+function Options.ShotokanGet(key)
+	return function()
+		local art = Art()
+		return art and art:Get(key)
+	end
+end
+function Options.ShotokanChoose(key, value)
+	local m = Options.ShotokanModule()
+	local done = m and m.Choose and m.Choose(key, value) or false
+	Notify()
+	return done
+end
+function Options.ShotokanText()
+	local m = Options.ShotokanModule()
+	if not m then return Muted('Banzai Art is not loaded: no Shotokan layouts.') end
+	local ok, lines = pcall(m.Lines)
+	return Muted(ok and table.concat(lines, '\n') or ('the report failed: ' .. tostring(lines)))
+end
+Options.SHOTOKAN_CASTS = { ABOVE = 'Above the row', BELOW = 'Below the row' }
+Options.SHOTOKAN_GAPS = { GAP = 'Gap (the frames end at the emblem\'s edge)', TOUCH = 'Touching (the frames\' art against the emblem)' }
 
 -- BANZAI SPLIT choices go through Banzai (it writes the ElvUI side while SPLIT is the style)
 local function SplitGet(key) return function() local art = Art() return art and art:Get(key) end end
@@ -879,16 +940,22 @@ end
 -- 1.0.0 texts
 ---------------------------------------------------------------------------
 Options.TEXT = {
-	barTexture = 'The texture of the bars BANZAI owns: the Player / Target / Focus, party, raid, boss and arena enemy health and resource bars BANZAI dresses, the targeted nameplate, the BANZAI SPLIT cast bar, the cooldown bars and the samples. BANZAI Weave (the default) is a slashed, brushed surface over the whole bar: the filled part keeps its colour, the empty part stays dark and textured. It is drawn one texel per screen pixel, so no bar stretches it and no UI scale blurs it. BANZAI Smooth is one continuous surface, the bar as it was before 1.5.1. It shows at once - no reload. Panels, windows, chat, Details, buttons and borders never take it.',
+	barTexture = 'The texture of the bars BANZAI owns: the Player / Target / Focus, party, raid, boss and arena enemy health and resource bars BANZAI dresses, the targeted nameplate, the BANZAI SPLIT cast bar, the cooldown bars and the samples. BANZAI Weave (the default) is a slashed, brushed surface over the whole bar: the filled part keeps its colour, the empty part stays dark and textured. It is drawn one texel per screen pixel, so no bar stretches it and no UI scale blurs it. BANZAI Smooth is one continuous surface, the bar as it was before 1.5.1. It shows at once - no reload. Panels, windows, chat, buttons and borders never take it; the Details rows take it in the BANZAI Weave meter style (LAYOUT > DETAILS).',
 	windowSkins = 'BANZAI skins existing windows; it does not replace them. Each switch gives its windows the BANZAI surface (the Background chosen under PANEL STYLE: glass, solid, or a parchment heading over the solid surface), a thin border, the accent line and the BANZAI heading face. Everything inside a window - its lists, buttons and what they do - stays its owner\'s. Switch any of them off and that window is exactly its owner\'s again; the BANZAI HUD is not affected.',
 	castBar = 'BANZAI SPLIT Player and Target (1.3.3): while a spell is cast or channelled its icon replaces the class art in the central circle, and a bamboo cast bar as wide as the whole frame shows the progress above the health / resource values - a cast fills left to right, a channel drains right to left, in the unit\'s class colours; steel when it cannot be interrupted; INTERRUPTED for a moment in crimson. The class art returns as soon as the cast ends. Off: the spell icon in the circle alone. The bar on / off moves the class bar (combo points, holy power ...) - a reload applies that part. Per character (Character Sync carries these choices).',
 	targetNPC = 'A synthetic sample (1.3.3): Banzai\'s own NPC crest and sample numbers only - no real unit, no portrait, no game icon.',
 	identityArt = 'Your original BANZAI class identities (1.3.2) in the BANZAI SPLIT central circles and party circles. BANZAI (default): there, while the classic identity circles keep the Fabled art; BANZAI everywhere: the classic Focus / Party / Boss circles too (arena enemies keep theirs). FABLED: the Fabled art first. CLASS COLOUR: class-colour discs. The enhanced target nameplate and the BANZAI COMPACT Details rows keep their art - too small for the full artwork. Per character (Character Sync carries the choice, never the art files).',
-	frameStyle = 'BANZAI CLASSIC: the approved Banzai frames (bamboo, the large class circles, health inside the bars) - the default. BANZAI SPLIT: a second style - Player at the lower centre and Target at the upper centre with the health bar to the left of a central class / cast circle and the resource bar to its right; while you cast, the circle shows the spell icon and a bamboo cast bar above the frame shows its progress, name and time (1.3.3; Focus: a ring that fills, the spell name above it). Focus, Target-of-Target and party in the same language. Per character; a reload applies it, and switching back gives the classic frames exactly as they were.',
+	frameStyle = 'BANZAI CLASSIC: the approved Banzai frames (bamboo, the large class circles, health inside the bars) - the default. BANZAI SPLIT: a second style - Player at the lower centre and Target at the upper centre with the health bar to the left of a central class / cast circle and the resource bar to its right; while you cast, the circle shows the spell icon and a bamboo cast bar above the frame shows its progress, name and time (1.3.3; Focus: a ring that fills, the spell name above it). Focus, Target-of-Target and party in the same language. SHOTOKAN, SHOTOKAN GHOST and SHOTOKAN SPLIT (1.6.0): the Player as one block in your specialisation\'s class frame art - the class resource bar, the class emblem and one health bar in the same frame (Shotokan), the same with a large faded emblem behind the bars (Ghost), or one row: health, the emblem as the hub, the resource bar (Shotokan Split); Target, Focus, Target-of-Target and party are BANZAI SPLIT\'s. ElvUI\'s movers ("Player Frame") move the whole block. Per character; a reload applies a change of style (from one Shotokan layout to another: at once), and switching back gives the classic frames exactly as they were.',
+	shotokan = 'The Shotokan layouts\' own choices; they show at once. The class frame art, the bar fill and the health colour are APPEARANCE > PLAYER BARS\'; the resource bar\'s size and its power strip are CLASS RESOURCE\'s; the bamboo cast bar and its texts are SPLIT CAST BAR\'s (with it off, ElvUI\'s own player cast bar). WoW Forever: the same layouts; the frames are the resource bar\'s class art where BANZAI has one for your class and talent tree, otherwise the plain BANZAI frame.',
 	split = 'Positions are the centres of the Player and Target circles (units from the screen centre / the bottom or top edge); they move at once. Frame scale, circle scale and bar thickness take a reload. Health and resource are one class-colour family; the values sit above the bars, the name under the health bar, the spec under the resource bar. The texts and the enhanced nameplate show at once.',
 	-- 1.3.1
 	fonts = 'Display font: BANZAI-owned headings, names, spell labels and large Player / Target numbers. BANZAI Default is Shojumaru at 105%; Automatic uses it only for fully supported strings, otherwise the Information Font. Profile display font: ElvUI\'s own big numbers. Small text font: names elsewhere, nameplates, chat, tracker, tooltips, cast history, Details rows, bottom bar, timers.',
-	detailsStyle = 'BANZAI CURRENT: the approved meter rows (DAMAGE | HEALING unchanged). BANZAI COMPACT: thin class-coloured bars with a small round identity icon at the start of each row, the name above the bar in its class colour and a large value - tighter rows. Both keep the bamboo frame, the panel style and the red DAMAGE / green HEALING titles.',
+	detailsStyle = 'BANZAI CURRENT: the approved meter rows (DAMAGE | HEALING unchanged). BANZAI COMPACT: thin class-coloured bars with a small round identity icon at the start of each row, the name above the bar in its class colour and a large value - tighter rows. BANZAI WEAVE (1.6.0): the rows as BANZAI\'s unit-frame bars - six rows a window in the class colour on the unit frames\' dark tone with the bar texture in use (APPEARANCE > BAR TEXTURE), the specialisation or class icon at the start of each row, rank and name left, total and per second right, rows without a class in a neutral BANZAI tone, the Details skin\'s own art kept out of the frame. All three keep the bamboo frame, the panel style and the red DAMAGE / green HEALING titles. The same on WoW Forever.',
+	-- 1.6.0-dev (part 3c): the meters' reset and Details windows 3 and up (Banzai Art Meter.lua), TARGET VISIBILITY (Target.lua)
+	meterAutoReset = 'The meters start afresh with a new arena match or round, a battleground, a dungeon, raid or scenario - never in combat (when it ends), not after a login or a reload (the same match), nothing twice before you have fought. On this client Details resets every segment at once: the earlier matches are gone from the meter after it. The same as /banzai meter autoreset on | off.',
+	meterExtraWindows = 'Off (the default): Details windows 3 and up are closed while BANZAI\'s DAMAGE / HEALING frame stands (put on stand-by through Details itself, nothing deleted) and opened again when you allow them, switch the frame off or leave the BANZAI profile. The same as /banzai meter extra on | off.',
+	target = 'Your target\'s nameplate sticks out: BANZAI\'s bright ring with a dark line on both sides and a soft pulsing glow around it, a big arrow above it, the target\'s nameplate larger and every other enemy nameplate fainter while you have a target; a thinner ring in another colour and a small diamond on your focus; the same ring around the targeted arena enemy frame. In an arena the game hides enemy classes from addons, so the ring has a colour of its own. Out of combat BANZAI sets the game\'s target nameplate size; in combat only BANZAI\'s own frames and the other plates\' opacity change. The same as /banzai target ... (/banzai target test: where the ring stands now).',
+	targetForever = 'WoW Forever: the same target visibility. The nameplate size and the enemy nameplates are the game\'s own settings: where this client does not answer for one, BANZAI says so in the status and changes nothing.',
 	width = 'Player, Target, Focus and Target-of-Target as a share of Bushido\'s width. Heights stay; every frame keeps its inner end (the bamboo, the combat tree and cast history stay where they are) and loses its outer part; the name and spec take two lines on narrow frames. Per character; a reload applies it. Their places come from BANZAI (height / distance below): a frame moved with ElvUI\'s movers goes back there when BANZAI writes them again.',
 	groups = {
 		party = 'DPS: a column on the left edge, in line with the raid frames. HEALER: one horizontal row in the centre, just above Player / Target.',
@@ -900,7 +967,192 @@ Options.TEXT = {
 	tooltips = 'BANZAI: dark green glass, a thin green -> purple edge inside ElvUI\'s border (item quality / class colour kept there), the small crisp font, a soft shadow. ELVUI: Bushido\'s tooltip as it was. The tooltip content is the game\'s and ElvUI\'s, unchanged.',
 	anchors = 'Ordinary tooltips keep ElvUI\'s anchor (the tooltip mover above Details, or the cursor if ElvUI is set so). Banzai\'s own tooltips open next to what you hover - above the bottom panel, left of the objectives (clear of the minimap) - and are kept on screen.',
 	afk = 'When you go AFK out of combat: a dark green glass screen, your character turning slowly in the middle, BANZAI, your Fabled class art, name, class / spec, level and zone. The HUD is hidden while it shows and comes back exactly as it was: any key or click, moving, combat, a queue pop, a ready check or a loading screen ends it. ElvUI\'s AFK screen is off while this one is on.',
+	-- 1.6.0-dev (part 3a): CLASS RESOURCE and APPEARANCE > PLAYER BARS (Banzai Art Resource.lua / PlayerBars.lua)
+	resourceStyle = 'BANZAI custom: your class resource in BANZAI\'s own bar art - pips for a counted resource, the class art around the power bar otherwise; ElvUI\'s own class bar on the Player frame is off while it shows. Normal: ElvUI\'s own class bar, exactly as your ElvUI settings have it. The change shows at once (in combat: when combat ends).',
+	resourcePlace = 'Move the bar with ElvUI\'s movers (/moveui, or Toggle Anchors in the ElvUI options): it is the mover "BANZAI Class Resource".',
+	resourceSplitPower = 'Off: BANZAI\'s bar owns your power on a Player frame without a resource half of its own, and a pip row shows your primary power as the strip below. On: the split Player frame keeps its resource half. BANZAI CLASSIC and BANZAI SPLIT keep ElvUI\'s own Player power bar, so this choice and the strip are kept for the Shotokan Player frames.',
+	resourceStrip = 'Where a pip row shows your primary power (mana, energy): as a thin fill inside the frame\'s own trough, in a small frame of the same art below, or not at all.',
+	resourceClasses = 'A class that is switched off keeps ElvUI\'s own class bar. Every specialisation has a BANZAI bar of its own: the art follows the specialisation. Priest has no switch here and follows the style. The number on a bar follows UNIT FRAMES > Resource text.',
+	resourceForever = 'WoW Forever has talent trees, not specialisations: BANZAI draws the bar by class and the talent tree with the most points, only where it is certain which resource the game shows and BANZAI has art for it - Warrior (Rage, every tree), Rogue (Combo Points, every tree), Druid (Feral Combat: Combo Points; Restoration: Mana), Mage (Fire, Frost: Mana), Priest (Discipline, Holy: Mana), Shaman (Restoration: Mana). Every other class and tree keeps ElvUI\'s own class bar (the status above says why). /banzai forever lists it.',
+	playerBarsForever = 'WoW Forever: the same three choices; the class frames are the resource bar\'s art for your class and talent tree where BANZAI has one.',
+	playerHealthColor = 'Class colour: ElvUI\'s own class colour on your Player health bar (the BANZAI profile\'s colouring, untouched). BANZAI pink: that pink on every class (in BANZAI SPLIT too). The same as /banzai frame health class | banzai.',
+	playerBarFill = 'Slashes and class art (the default): the bar texture in use (APPEARANCE > BAR TEXTURE) on your Player bars, and the painted fill of the class art in the class resource bar. Slashes: the same Player bars; the class resource bar one smooth surface in its power colour. Clean: one smooth surface on your Player bars too. The same as /banzai frame fill art | slashes | clean.',
+	playerFrameArt = 'Class frames: the frame art of your specialisation around the class resource bar wherever a clean bar fits in it. Neutral BANZAI frame: the same plain BANZAI frame on every class. The same as /banzai frame art class | neutral.',
 }
+
+-- 1.6.0-dev (part 3a): the class resource bar and the Player's bars are Banzai Art's (Resource.lua, PlayerBars.lua);
+-- every choice goes through their own Choose (brought into its range there), so the page and /banzai agree
+function Options.Resource()
+	local art = Art()
+	return art and art.Resource or nil
+end
+function Options.PlayerBarsModule()
+	local art = Art()
+	return art and art.PlayerBars or nil
+end
+function Options.ResourceUnsupported()
+	local r = Options.Resource()
+	return not (r and r.Supported and r.Supported())
+end
+-- 1.6.0 (part 3e): this client is WoW Forever (the pages' Forever notes)
+function Options.Forever()
+	return (ns.Flavor and ns.Flavor.IsForever and ns.Flavor.IsForever()) and true or false
+end
+function Options.ResourceText()
+	local r = Options.Resource()
+	if not r then return Muted('Banzai Art is not loaded: no class resource bar.') end
+	if not r.Supported() then return Muted(Options.TEXT.resourceForever) end
+	local ok, lines = pcall(r.Lines)
+	return Muted(ok and table.concat(lines, '\n') or ('the report failed: ' .. tostring(lines)))
+end
+function Options.ResourceChoose(key, value)
+	local r = Options.Resource()
+	local done = r and r.Choose and r.Choose(key, value) or false
+	if done and key == 'resourceScale' then ns.Restore:ShotokanFollow() end -- 1.6.0-dev (part 3b): a Shotokan Player frame's size
+	Notify()
+	return done
+end
+function Options.PlayerBarsChoose(key, value)
+	local m = Options.PlayerBarsModule()
+	local done = m and m.Choose and m.Choose(key, value) or false
+	Notify()
+	return done
+end
+Options.RESOURCE_STYLES = { CUSTOM = 'BANZAI custom', NORMAL = 'Normal' }
+Options.RESOURCE_STYLE_ORDER = { 'CUSTOM', 'NORMAL' }
+Options.RESOURCE_PRESETS = { { 'small', 'Small (75 %)', 0.75 }, { 'normal', 'Normal (100 %)', 1 }, { 'large', 'Large (125 %)', 1.25 }, { 'huge', 'Huge (150 %)', 1.5 } }
+Options.RESOURCE_STRIPS = { INSIDE = 'Inside the frame', BELOW = 'Small frame below', OFF = 'Off' }
+Options.RESOURCE_STRIP_ORDER = { 'INSIDE', 'BELOW', 'OFF' }
+Options.RESOURCE_CLASSES = {
+	{ 'DEATHKNIGHT', 'resourceDeathKnight', 'Death Knight' }, { 'DEMONHUNTER', 'resourceDemonHunter', 'Demon Hunter' }, { 'DRUID', 'resourceDruid', 'Druid' },
+	{ 'EVOKER', 'resourceEvoker', 'Evoker' }, { 'HUNTER', 'resourceHunter', 'Hunter' }, { 'MAGE', 'resourceMage', 'Mage' }, { 'MONK', 'resourceMonk', 'Monk' },
+	{ 'PALADIN', 'resourcePaladin', 'Paladin' }, { 'ROGUE', 'resourceRogue', 'Rogue' }, { 'SHAMAN', 'resourceShaman', 'Shaman' }, { 'WARLOCK', 'resourceWarlock', 'Warlock' },
+	{ 'WARRIOR', 'resourceWarrior', 'Warrior' },
+}
+Options.HEALTH_COLORS = { CLASS = 'Class colour', BANZAI = 'BANZAI pink' }
+Options.HEALTH_COLOR_ORDER = { 'CLASS', 'BANZAI' }
+Options.BAR_FILLS = { WEAVE = 'Slashes', CLEAN = 'Clean', ART = 'Slashes and class art' }
+Options.BAR_FILL_ORDER = { 'WEAVE', 'CLEAN', 'ART' }
+Options.FRAME_ARTS = { CLASS = 'Class frames', NEUTRAL = 'Neutral BANZAI frame' }
+Options.FRAME_ART_ORDER = { 'CLASS', 'NEUTRAL' }
+
+-- the CLASS RESOURCE page (the EllesmereUI edition's, control for control; WoW Forever: the note, the choices kept)
+function Options.ResourcePage(order)
+	local function Get(key) return function() local art = Art() return art and art:Get(key) end end
+	local function Set(key) return function(_, value) Options.ResourceChoose(key, value) end end
+	local hidden = { hidden = Options.ResourceUnsupported }
+	local classes = {}
+	for i, row in ipairs(Options.RESOURCE_CLASSES) do
+		classes[row[2]] = Toggle(i + 1, 'Resource bar: ' .. row[3], 'BANZAI\'s class resource bar for a ' .. row[3] .. ' (off: ElvUI\'s own class bar). The same as /banzai resource class ' .. string.lower((string.gsub(row[3], ' ', ''))) .. ' on | off.', Get(row[2]), Set(row[2]))
+	end
+	classes.note = Text(20, Muted(Options.TEXT.resourceClasses))
+	classes.forever = Text(21, Muted(Options.TEXT.resourceForever)) -- 1.6.0 (part 3e): shown on WoW Forever only
+	classes.forever.hidden = function() return not Options.Forever() end
+	local size = {
+		resourceScale = Range(1, 'Resource bar scale', 'The class resource bar\'s size, 50 - 200 %. The same as /banzai resource scale <50-200>.', 0.5, 2, 0.05, Get('resourceScale'), Set('resourceScale'), { isPercent = true }),
+	}
+	for i, preset in ipairs(Options.RESOURCE_PRESETS) do
+		size['preset' .. i] = Button(i + 1, preset[2], 'The same as /banzai resource size ' .. preset[1] .. '.', function() Options.ResourceChoose('resourceScale', preset[3]) end)
+	end
+	return {
+		order = order, type = 'group', name = 'CLASS RESOURCE',
+		args = {
+			bar = Section(10, 'CLASS RESOURCE BAR', {
+				status = { order = 1, type = 'description', fontSize = 'medium', width = 'full', name = function() return Options.ResourceText() end },
+				resourceStyle = Select(2, 'Resource bar style', Options.TEXT.resourceStyle, Options.RESOURCE_STYLES, Options.RESOURCE_STYLE_ORDER, Get('resourceStyle'), Set('resourceStyle'), hidden),
+			}),
+			size = Section(20, 'SIZE', size, hidden),
+			place = Section(30, 'PLACE AND VISIBILITY', {
+				note = Text(1, Muted(Options.TEXT.resourcePlace)),
+				reset = Button(2, 'Reset the resource bar position', 'BANZAI\'s own place again: centred over your Player frame. The same as /banzai resource reset.', function()
+					local r = Options.Resource()
+					if r and r.ResetPosition then r.ResetPosition() end
+					Notify()
+				end),
+				resourceCombatOnly = Toggle(3, 'Hide the resource bar out of combat', 'Shown in combat only. The same as /banzai resource combat on | off.', Get('resourceCombatOnly'), Set('resourceCombatOnly')),
+				splitPower = Toggle(4, 'Keep the resource half of the split Player frame', Options.TEXT.resourceSplitPower, Get('splitPower'), Set('splitPower')),
+				splitPowerNote = Text(5, Muted(Options.TEXT.resourceSplitPower)),
+			}, hidden),
+			strip = Section(40, 'PRIMARY POWER WITH A PIP ROW', {
+				note = Text(1, Muted(Options.TEXT.resourceStrip)),
+				resourceStrip = Select(2, 'Power strip', 'The same as /banzai resource strip inside | below | off.', Options.RESOURCE_STRIPS, Options.RESOURCE_STRIP_ORDER, Get('resourceStrip'), Set('resourceStrip')),
+				resourceStripNumber = Toggle(3, 'Small frame below: number', 'The power\'s value inside the small frame below. The same as /banzai resource strip number on | off.', Get('resourceStripNumber'), Set('resourceStripNumber')),
+			}, hidden),
+			classes = Section(50, 'CLASSES', classes, hidden),
+		},
+	}
+end
+
+-- APPEARANCE > PLAYER BARS
+function Options.PlayerBarsSection(order)
+	local function Get(key) return function() local art = Art() return art and art:Get(key) end end
+	local function Set(key) return function(_, value) Options.PlayerBarsChoose(key, value) end end
+	return Section(order, 'PLAYER BARS', {
+		playerHealthColor = Select(1, 'Player health colour', Options.TEXT.playerHealthColor, Options.HEALTH_COLORS, Options.HEALTH_COLOR_ORDER, Get('playerHealthColor'), Set('playerHealthColor')),
+		playerBarFill = Select(2, 'Player bar fill', Options.TEXT.playerBarFill, Options.BAR_FILLS, Options.BAR_FILL_ORDER, Get('playerBarFill'), Set('playerBarFill')),
+		playerFrameArt = Select(3, 'Player frame art', Options.TEXT.playerFrameArt, Options.FRAME_ARTS, Options.FRAME_ART_ORDER, Get('playerFrameArt'), Set('playerFrameArt')),
+		forever = { order = 4, type = 'description', fontSize = 'medium', width = 'full', name = Muted(Options.TEXT.playerBarsForever),
+			hidden = function() return not Options.Forever() end },
+	})
+end
+
+-- 1.6.0-dev (part 3c) APPEARANCE > TARGET VISIBILITY (Banzai Art Target.lua: every choice through Target.Choose, the
+-- nameplates' height into the BANZAI ElvUI profile through Restore:SetTargetOption - the page and /banzai target agree)
+function Options.MeterChoose(key, value)
+	local art = Art()
+	local meter = art and art.Meter
+	if meter and meter.Choose then meter.Choose(key, value) end
+	Notify()
+end
+function Options.TargetUnsupported()
+	local art = Art()
+	local target = art and art.Target
+	return not (target and target.Supported and target.Supported())
+end
+function Options.TargetGlows()
+	local art = Art()
+	local theme = art and art.Theme
+	local values = {}
+	for key, glow in pairs(theme and theme.TARGET_GLOWS or {}) do values[key] = glow.label end
+	return values
+end
+function Options.TargetArrows()
+	local art = Art()
+	local theme = art and art.Theme
+	local values = {}
+	for key, arrow in pairs(theme and theme.TARGET_ARROWS or {}) do values[key] = arrow.label end
+	return values
+end
+function Options.TargetSection(order)
+	local function Get(key) return function() local art = Art() return art and art:Get(key) end end
+	local R = ns.Restore
+	local function Set(key) return function(_, value) R:SetTargetOption(key, value) Notify() end end
+	local function Off() local art = Art() return not (art and art:Get('targetFocus')) end
+	local art = Art()
+	local theme = art and art.Theme
+	return Section(order, 'TARGET VISIBILITY', {
+		info = Text(1, Muted(Options.TEXT.target)),
+		targetFocus = Toggle(2, 'Target and focus highlight', 'BANZAI\'s ring, glow and arrow on your target\'s nameplate, the thinner ring and diamond on your focus\', the larger target nameplate and the fainter other enemy nameplates. Runs with the BANZAI ElvUI profile.', Get('targetFocus'), Set('targetFocus')),
+		targetScale = Range(3, 'Target nameplate size', 'The size of your target\'s nameplate (150 % = BANZAI): the game\'s own target nameplate size, set out of combat; what it was is given back when the highlight goes off.', 1, 2, 0.05, Get('targetScale'), Set('targetScale'), { isPercent = true, disabled = Off }),
+		nonTargetAlpha = Range(4, 'Other enemy nameplates', 'The opacity of every other enemy nameplate while you have a target (55 % = BANZAI; your focus stays whole). 100 %: none fade.', 0.2, 1, 0.05, Get('nonTargetAlpha'), Set('nonTargetAlpha'), { isPercent = true, disabled = Off }),
+		targetGlow = Select(5, 'Glow colour', 'The colour of the target\'s ring, glow and arrow (red = BANZAI). The focus takes cyan - magenta where the target\'s is cyan.', Options.TargetGlows(), theme and theme.TARGET_GLOW_ORDER, Get('targetGlow'), Set('targetGlow'), { disabled = Off }),
+		targetArrow = Toggle(6, 'Arrow above the target', 'A big arrow in the glow colour above the target\'s nameplate, bobbing gently.', Get('targetArrow'), Set('targetArrow'), { disabled = Off }),
+		targetArrowStyle = Select(7, 'Arrow style', 'Chevron (BANZAI), Arrowhead, or the block arrow of BANZAI\'s first highlight.', Options.TargetArrows(), theme and theme.TARGET_ARROW_ORDER, Get('targetArrowStyle'), Set('targetArrowStyle'),
+			{ disabled = function() local a = Art() return not (a and a:Get('targetFocus') and a:Get('targetArrow')) end }),
+		arenaHighlight = Toggle(8, 'Arena enemy frames', 'The same ring around the arena enemy frame of your target (and the focus\' diamond on your focus\').', Get('arenaHighlight'), Set('arenaHighlight'), { disabled = Off }),
+		enemyPlates = Toggle(9, 'Turn enemy nameplates on with Apply BANZAI', 'Apply BANZAI switches the game\'s enemy nameplates on (out of combat) - the ring needs them. Ctrl-V switches them yourself.', Get('enemyPlates'), Set('enemyPlates')),
+		plateHeight = Range(10, 'Nameplate height', 'The health bar height of the BANZAI profile\'s nameplates (12 = BANZAI; Eltruism keeps one less out of combat and one more in it). Written into the BANZAI ElvUI profile and shown at once (in combat: when it ends).', 12, 40, 1, Get('plateHeight'), Set('plateHeight')),
+		test = Button(11, 'Test the highlight', 'Where the ring stands now, in the chat (the same as /banzai target test).', function() for _, line in ipairs(R:TargetCommand('test')) do print('|cff00ccffBanzai|r: ' .. line) end end),
+		forever = { order = 12, type = 'description', fontSize = 'medium', width = 'full', name = Muted(Options.TEXT.targetForever), hidden = function() return not Options.Forever() end },
+		status = { order = 13, type = 'description', fontSize = 'medium', width = 'full', name = function()
+			local a = Art()
+			local target = a and a.Target
+			if not (target and target.Lines) then return Muted('Banzai Art is not loaded.') end
+			local ok, lines = pcall(target.Lines)
+			return Muted(ok and table.concat(lines, '\n') or '')
+		end },
+	})
+end
 
 -- what owns which feature (COMPONENTS > FEATURE OWNERSHIP)
 Options.OWNERSHIP = {
@@ -951,7 +1203,7 @@ function Options:Build()
 	local R = ns.Restore
 	local version = ns.VERSION or '?'
 	local page = {}
-	for i, p in ipairs(Options.PAGES) do page[p[1]] = { order = i * 10, name = p[2] } end
+	for i, p in ipairs(Options.PAGES) do page[p[1]] = { order = p[3] or i * 10, name = p[2] } end
 	local function Page(key, args, childGroups)
 		return { order = page[key].order, type = 'group', name = page[key].name, childGroups = childGroups, args = args }
 	end
@@ -971,6 +1223,9 @@ function Options:Build()
 
 			home = Page('home', {
 				header = Header(1, 'BANZAI ' .. version),
+				-- 1.6.0-dev (part 3d): an addon BANZAI does not run beside, or one it warns about (Conflicts.lua)
+				conflicts = { order = 1.5, type = 'description', fontSize = 'medium', width = 'full', name = function() return Options.ConflictText() end,
+					hidden = function() return Options.ConflictText() == '' end },
 				status = { order = 2, type = 'description', fontSize = 'medium', width = 'full', name = function() return Options.HomeText() end },
 				-- 1.5.0-dev1: the client and every prerequisite as Banzai really uses it
 				client = Section(5, 'CLIENT AND PREREQUISITES', {
@@ -980,12 +1235,20 @@ function Options:Build()
 					info = Text(1, Muted('Apply / repair writes the full Banzai setup for this character again (your setup from before Banzai stays saved). A reload finishes it.')),
 					apply = Button(2, 'Apply / repair Banzai', 'Apply the full Banzai setup to this character. Your current setup is saved first and can be restored under BACKUP & RESTORE.',
 						function() R:ApplyHere('options') Notify() end,
-						{ confirm = function() -- 1.0.1: a character not on Banzai yet gets the APPLY BANZAI summary
+						{ disabled = function() return Options.Refused() end, -- 1.6.0-dev (part 3d)
+							confirm = function() -- 1.0.1: a character not on Banzai yet gets the APPLY BANZAI summary
 							local record = Record()
 							if record and record.applied then return 'Apply Banzai to this character now? Your current setup is saved first.' end
 							return 'APPLY BANZAI to this character?\n\n' .. Options.PlanText()
 						end }),
 					reload = Button(3, 'Reload UI', nil, function() ReloadUI() end),
+					-- 1.6.0-dev (part 3d): the automatic setup (/banzai autoapply) and the reload question (/banzai reloadprompt), account-wide
+					autoApply = Toggle(4, 'Set BANZAI up by itself on every character', 'On: each character that has BANZAI enabled applies it once at its first login and asks one reload question; afterwards its BANZAI profile stays active. A character you restored (Restore Pre-Banzai) stays off until you apply BANZAI again. Off: Apply BANZAI by hand, as in 1.5.3.',
+						function() return ns.Setup and ns.Setup.Auto() or false end,
+						function(_, value) if ns.Setup then ns.Setup.AutoCommand(value and 'on' or 'off') end Notify() end),
+					reloadPrompt = Toggle(5, 'Ask before a reload', 'On: BANZAI asks "Reload now / Later" after a change that needs a reload. Off: one chat line instead.',
+						function() return R:ReloadPrompt() end,
+						function(_, value) R:ReloadPromptCommand(value and 'on' or 'off') Notify() end),
 				}),
 			}),
 
@@ -1011,6 +1274,8 @@ function Options:Build()
 						get = function() return (R:BarTexture()) end, set = function(_, value) R:SetBarTexture(value) Notify() end },
 					state = { order = 3, type = 'description', fontSize = 'medium', width = 'full', name = function() return Muted('In use: ' .. R:BarTextureText()) end },
 				}),
+				playerBars = Options.PlayerBarsSection(13), -- 1.6.0-dev (part 3a)
+				targetVisibility = Options.TargetSection(14), -- 1.6.0-dev (part 3c)
 				-- 1.1.0: the chat, Details and minimap frames - one bamboo construction, three border colourings, three interiors, any with any
 				panelStyle = Section(15, 'PANEL STYLE', {
 					info = Text(1, Muted('Chat, Details, the minimap and the BUFFS panel sit in one bamboo construction: a stalk along each side, tied at the corners. Choose the border and the background independently; every change shows at once on all four.')),
@@ -1086,8 +1351,11 @@ function Options:Build()
 					frameStyle = Section(1, 'FRAME STYLE', {
 						text = Text(1, Muted(Options.TEXT.frameStyle)),
 						frameStyle = { order = 2, type = 'select', style = 'radio', width = 'full', name = 'Frame style',
-							values = { CLASSIC = Gradient('BANZAI CLASSIC', LIME, EMERALD) .. '   the approved Banzai frames (default)', SPLIT = Gradient('BANZAI SPLIT', LIME, PURPLE) .. '   health  <-  class / cast circle  ->  resource' },
-							sorting = { 'CLASSIC', 'SPLIT' },
+							values = { CLASSIC = Gradient('BANZAI CLASSIC', LIME, EMERALD) .. '   the approved Banzai frames (default)', SPLIT = Gradient('BANZAI SPLIT', LIME, PURPLE) .. '   health  <-  class / cast circle  ->  resource',
+								SHOTOKAN = Gradient('SHOTOKAN', EMERALD, PURPLE) .. '   resource bar, class emblem, health bar - one block in the class frame art',
+								GHOST = Gradient('SHOTOKAN GHOST', EMERALD, PURPLE) .. '   the same block, a large faded class emblem behind both bars',
+								SHOTOKANSPLIT = Gradient('SHOTOKAN SPLIT', EMERALD, PURPLE) .. '   health  <-  class emblem  ->  resource, one row in the class frame art' },
+							sorting = { 'CLASSIC', 'SPLIT', 'SHOTOKAN', 'GHOST', 'SHOTOKANSPLIT' },
 							get = function() return Options.FrameStyle() end, set = function(_, v) R:SetFrameStyle(v) Notify() end },
 						now = { order = 3, type = 'description', fontSize = 'medium', width = 'full', name = function() return Options.FrameStyleText() end },
 					}),
@@ -1106,6 +1374,17 @@ function Options:Build()
 						plate = Options.SplitToggle(11, 'splitTargetPlate', 'Enhanced target nameplate', 'Your current target\'s nameplate gets a small class / cast circle and a green -> purple outline over the targeted-plate treatment (APPEARANCE); every other nameplate stays as it is. BANZAI SPLIT only.'),
 						party = Options.SplitToggle(12, 'splitParty', 'Party style', 'Party and arena allies in the split construction (the class circle in the middle of the bar, the name across its lower part). Off: the classic party frames. A reload applies it.'),
 						preview = Button(13, 'Preview BANZAI SPLIT', 'Labelled sample frames (SAMPLE DATA) in the BANZAI SPLIT style, wherever the style in use is; hidden in combat.', function() Options.PreviewSplit() Notify() end),
+					}),
+					-- 1.6.0-dev (part 3b) the Shotokan layouts' own choices (at once)
+					shotokan = Section(12, 'SHOTOKAN', {
+						text = Text(1, Muted(Options.TEXT.shotokan)),
+						ghostOpacity = Range(2, 'Ghost opacity', 'Shotokan Ghost: how strongly the faded class emblem shows behind the bars, 5 - 40 %. The same as /banzai frame opacity <5-40>. At once.', 0.05, 0.4, 0.01,
+							Options.ShotokanGet('ghostOpacity'), function(_, v) Options.ShotokanChoose('ghostOpacity', v) end, { isPercent = true }),
+						shotokanCast = Select(3, 'Cast bar', 'Shotokan Split: the bamboo cast bar above the row or below it (under the name line). The same as /banzai frame castbar above | below. At once.',
+							Options.SHOTOKAN_CASTS, { 'ABOVE', 'BELOW' }, Options.ShotokanGet('shotokanCast'), function(_, v) Options.ShotokanChoose('shotokanCast', v) end),
+						emblemGap = Select(4, 'Emblem gap', 'Shotokan Split: the frames end at the emblem\'s edge, or their art touches the round emblem (measured in each frame\'s art). The same as /banzai frame emblem gap | touch. At once.',
+							Options.SHOTOKAN_GAPS, { 'GAP', 'TOUCH' }, Options.ShotokanGet('emblemGap'), function(_, v) Options.ShotokanChoose('emblemGap', v) end),
+						now = { order = 5, type = 'description', fontSize = 'medium', width = 'full', name = function() return Options.ShotokanText() end },
 					}),
 					-- 1.3.3 the bamboo cast bar of the split Player / Target
 					castBar = Section(15, 'SPLIT CAST BAR', {
@@ -1184,6 +1463,8 @@ function Options:Build()
 				}),
 			}, 'tab'),
 
+			resource = Options.ResourcePage(page.resource.order), -- 1.6.0-dev (part 3a)
+
 			pvp = Options.PvPGroup(),
 
 			actionbars = Page('actionbars', {
@@ -1213,8 +1494,19 @@ function Options:Build()
 						detailsFrame = ArtToggle(2, 'detailsFrame', 'Banzai Details frame'),
 						detailsLayout = Button(3, 'Arrange side by side', nil, function() R:LayoutDetails() end),
 						-- 1.3.0
-						detailsStyle = Select(4, 'Meter style', Options.TEXT.detailsStyle, { CURRENT = 'Banzai Current', COMPACT = 'Banzai Compact' }, { 'CURRENT', 'COMPACT' },
+						detailsStyle = Select(4, 'Meter style', Options.TEXT.detailsStyle, { CURRENT = 'Banzai Current', COMPACT = 'Banzai Compact', WEAVE = 'Banzai Weave' }, { 'CURRENT', 'COMPACT', 'WEAVE' },
 							function() local art = Art() return (art and art:Get('detailsStyle')) or 'CURRENT' end, function(_, v) R:SetDetailsStyle(v) Notify() end),
+						-- 1.6.0-dev (part 3c): the meters' reset and Details windows 3 and up (Banzai Art Meter.lua)
+						meterAutoReset = Toggle(5, 'Reset with each match or instance', Options.TEXT.meterAutoReset, ArtGet('meterAutoReset'), function(_, v) Options.MeterChoose('meterAutoReset', v) end),
+						meterExtraWindows = Toggle(6, 'Allow Details windows 3 and up', Options.TEXT.meterExtraWindows, ArtGet('meterExtraWindows'), function(_, v) Options.MeterChoose('meterExtraWindows', v) end),
+						meterReset = Button(7, 'Reset the meters now', 'Both meters start afresh now (out of combat; the same as /banzai meter reset).', function() for _, line in ipairs(R:MeterCommand('reset')) do print('|cff00ccffBanzai|r: ' .. line) end end),
+						meterStatus = { order = 8, type = 'description', fontSize = 'medium', width = 'full', name = function()
+							local art = Art()
+							local meter = art and art.Meter
+							if not (meter and meter.Lines) then return Muted('Banzai Art is not loaded.') end
+							local ok, lines = pcall(meter.Lines)
+							return Muted(ok and table.concat(lines, '\n') or '')
+						end },
 					}),
 					minimap = Section(30, 'MINIMAP', {
 						mapInfo = Text(1, Muted('Top right in a square bamboo frame with the zone name above it; the minimap buttons collector in the corner, the objective tracker below.')),

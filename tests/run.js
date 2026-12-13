@@ -52,6 +52,26 @@ const suites = [
   { file: 'test_retail_skins.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
   // 1.5.3: the CHAT + DETAILS full-chassis layout and the header labels (Banzai Art on Retail / Midnight)
   { file: 'test_header.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  // 1.6.0-dev (part 3a): the class resource bar and the Player bars (Banzai Art), on Retail and on WoW Forever (not yet there)
+  { file: 'test_resource.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  { file: 'test_resource.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat'), flavor: 'forever' },
+  // 1.6.0-dev (part 3b): the Shotokan Player layouts (Banzai Art), on Retail and on WoW Forever (not yet there)
+  { file: 'test_shotokan.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  { file: 'test_shotokan.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat'), flavor: 'forever' },
+  // 1.6.0-dev (part 3c): TARGET VISIBILITY and the meters (Banzai Art Target.lua / Meter.lua; the Banzai half: Weave rows,
+  // the nameplates' height, the commands, the options), on Retail and on WoW Forever (not yet there)
+  { file: 'test_target.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  { file: 'test_target.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat'), flavor: 'forever' },
+  { file: 'test_meter.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  { file: 'test_meter.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat'), flavor: 'forever' },
+  { file: 'test_meter_restore.lua', addon: 'BushidoPrivateRestore', files: tocFiles('BushidoPrivateRestore') },
+  { file: 'test_meter_restore.lua', addon: 'BushidoPrivateRestore', files: tocFiles('BushidoPrivateRestore'), flavor: 'forever' },
+  // 1.6.0-dev (part 3d): the automatic setup and the conflicts (Banzai: Setup.lua, Conflicts.lua; Banzai Art: the gate), on
+  // Retail and on WoW Forever
+  { file: 'test_setup.lua', addon: 'BushidoPrivateRestore', files: tocFiles('BushidoPrivateRestore') },
+  { file: 'test_setup.lua', addon: 'BushidoPrivateRestore', files: tocFiles('BushidoPrivateRestore'), flavor: 'forever' },
+  { file: 'test_conflicts.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat') },
+  { file: 'test_conflicts.lua', addon: 'BushidoPrivateCompat', files: tocFiles('BushidoPrivateCompat'), flavor: 'forever' },
 ];
 
 let passed = 0;

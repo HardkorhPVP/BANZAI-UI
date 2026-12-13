@@ -137,7 +137,7 @@ function build() {
   for (const addon of ADDONS) {
     const t = tocs[addon];
     const interfaces = (t.fields.Interface || '').split(',').map((s) => Number(s.trim())).sort((a, b) => a - b);
-    check(`${addon}.toc declares Retail 120105 and WoW Forever 16001`, JSON.stringify(interfaces) === '[16001,120105]', t.fields.Interface);
+    check(`${addon}.toc declares Retail 120107 + 120105 and WoW Forever 16001`, JSON.stringify(interfaces) === '[16001,120105,120107]', t.fields.Interface);
     check(`${addon}.toc loads the shared client adapter first`, t.files[0] === 'Flavor.lua', t.files[0]);
     const missing = t.files.filter((f) => !fs.existsSync(path.join(DIST, addon, f)));
     check(`${addon}: every file its TOC lists is built`, missing.length === 0, missing.join(', ') || `${t.files.length} files`);

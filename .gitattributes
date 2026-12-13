@@ -7,3 +7,6 @@
 *.ttf binary
 *.otf binary
 *.zip binary
+# 1.6.0: BanzaiSland, vendored byte for byte from its release tree (checked against vendor/banzaisland-bundle-manifest.json
+# by the build): stored and checked out exactly as it is, no line-ending change
+vendor/BanzaiSland/** -text -eol

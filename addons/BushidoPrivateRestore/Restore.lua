@@ -29,8 +29,9 @@
 
 	Everything it changes is recorded first; Backup & Restore in the BANZAI
 	options (or /banzai restore) puts it back. Applies on demand (HOME > APPLY
-	BANZAI, /banzai apply, Character Sync); AUTO_APPLY is empty in the public
-	release. A character
+	BANZAI, /banzai apply, Character Sync) and, from 1.6.0, once by itself on
+	every character at its first login (Setup.lua; /banzai autoapply off: on
+	demand only, as before). A character
 	that applied an older build gets the Banzai layer on its next login
 	(targeted keys only, written while the addons load).
 
@@ -150,7 +151,7 @@ local Restore = {}
 ns.Restore = Restore
 
 local NAME = 'BANZAI'
-local VERSION = '1.5.3'
+local VERSION = '1.6.0'
 -- A "-dev" version is a private proof build, never a release; every proof build has its own version.
 local CHANNEL = string.find(VERSION, '-dev', 1, true) and 'PRIVATE PROOF' or 'release'
 ns.VERSION = VERSION
@@ -158,9 +159,8 @@ ns.CHANNEL = CHANNEL
 ns.NAME = NAME
 local Flavor = ns.Flavor -- 1.5.0-dev1: the client (Retail / WoW Forever), shared with Banzai Art
 
--- Applies automatically for the characters listed here at their first login (empty in the public release:
--- every character applies from HOME > APPLY BANZAI, /banzai apply or Character Sync).
-local AUTO_APPLY = {}
+-- 1.6.0-dev (part 3d): the 1.5.x list of characters that applied by themselves at their first login (always empty in
+-- a release) is gone - every character sets itself up once (Setup.lua), unless /banzai autoapply off.
 local STATUSBARS = { 'OverwatchJiberish1', 'OverwatchJiberish2', 'OverwatchJiberish3', 'OverwatchJiberish4', 'Eltreum-Blank' }
 
 -- Top-right column (UIParent units below the top edge / left of the right edge).
@@ -176,6 +176,13 @@ local KALIEL_CONTEXTS = { 'world', 'city', 'house', 'dungeon', 'mythicplus', 'ra
 
 local function Print(...)
 	print('|cff00ccffBanzai|r:', ...)
+end
+Restore.Print = Print
+
+-- 1.6.0-dev (part 3d): the first addon BANZAI does not run beside (Conflicts.lua), or nil
+function Restore:Refused()
+	local conflicts = ns.Conflicts
+	return conflicts and conflicts.Refused and conflicts.Refused() or nil
 end
 
 local function Engine()
@@ -290,9 +297,10 @@ function Restore:ApplyDetails(record, font)
 	local fontPath = media and media:Fetch('font', font, true)
 	T.ReplaceDetailsFonts(profile, font, fontPath)
 	T.SmoothDetailsRows(profile, CompatSetting('smoothBars', true)) -- 0.5.0: no slotted meter rows
-	local style = T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))
+	local style = self:DetailsStyleHere()
 	local face = self:CompactNameFace()
-	T.StyleDetailsWindows(profile, CompatSetting('smoothBars', true), self:Fonts(), style, self:DetailsIconFile(), face) -- big titles in the display font, sleek rows, larger row text (1.3.0: or COMPACT; 1.3.1: its names in the Banzai display font)
+	local _, kept = T.StyleDetailsWindows(profile, CompatSetting('smoothBars', true), self:Fonts(), style, self:DetailsIconFile(), face, self:DetailsWeaveLook()) -- big titles in the display font, sleek rows, larger row text (1.3.0: or COMPACT; 1.3.1: its names in the Banzai display font; 1.6.0-dev part 3c: or BANZAI Weave)
+	DB().detailsRowsKept = kept -- 1.6.0-dev (part 3c): the fresh profile's CURRENT rows under BANZAI Weave (nil otherwise)
 	DB().detailsStyleApplied = style
 	DB().detailsFaceApplied = face or false
 	T.DetailsRowInk(profile, CompatSetting('panelBackground', 'GLASS') == 'PARCHMENT') -- 1.1.0 / 1.1.1: the row text for the panel background (off-white on parchment)
@@ -508,6 +516,7 @@ end
 
 function Restore:BanzaiTrackerShown()
 	local E = Engine()
+	if self:Refused() then return false end -- 1.6.0-dev (part 3d): Banzai Art shows nothing, so Blizzard's tracker stays
 	return (CompatTracker() and E and E.data and E.data.GetCurrentProfile and E.data:GetCurrentProfile() == T.PROFILE) and true or false
 end
 
@@ -630,19 +639,35 @@ function Restore:LayerOptions()
 		roleContext = ns.Roles and ns.Roles:ActiveContext() or 'world',
 		roles = art and art.Roles and T.DeepCopy(art:Roles()) or nil,
 	}
+	-- 1.6.0-dev (part 3c) the nameplates' health bar height: only where it is not BANZAI's 12 (a layer at 12 - and its
+	-- signature - is exactly the 1.5.3 one); 1.6.0 part 3e: on WoW Forever too (the same ElvUI nameplate settings)
+	local plateHeight = T.PlateHeight(CompatSetting('plateHeight', T.NAMEPLATES.height))
+	if plateHeight ~= T.NAMEPLATES.height then opts.plateHeight = plateHeight end
 	-- 1.3.0 the record of the split layer in the shared profile (never part of the signature)
 	local db = DB()
 	db.splitLayer = type(db.splitLayer) == 'table' and db.splitLayer or {}
 	opts.splitState = db.splitLayer
 	-- 1.3.0 BANZAI SPLIT: only when it is the chosen style (a BANZAI CLASSIC layer is exactly the 1.2.1 one)
-	if T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC')) == 'SPLIT' then
-		opts.frameStyle = 'SPLIT'
+	-- 1.6.0-dev (part 3b): the Shotokan layouts write the split layer with the Shotokan Player frame
+	local style = Restore.LayerStyle()
+	if style ~= 'CLASSIC' then
+		opts.frameStyle = style
 		for _, k in ipairs(Restore.SPLIT_LAYER) do opts[k] = CompatSetting(k, T.SPLIT.defaults[k]) end
 		opts.splitParty = CompatSetting('splitParty', true) ~= false
 		opts.splitLayout = T.SPLIT.version -- 1.3.1: a new layout of the split leaves rewrites the layer once
 		opts.splitCastBar = CompatSetting('splitCastBar', true) ~= false -- 1.3.3: the class bar goes above the cast bar while it is on
+		if T.IsShotokan(style) then
+			opts.resourceScale = T.ShotokanScale(CompatSetting('resourceScale', 1)) -- the room's size and the block's place
+			opts.shotokanLayout = T.SHOTOKAN.version
+		end
 	end
 	return opts
+end
+
+-- 1.6.0-dev (part 3b) the frame style the ElvUI side is written for: the chosen one (1.6.0 part 3e: on WoW Forever too -
+-- the Shotokan block is drawn there)
+function Restore.LayerStyle()
+	return T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC'))
 end
 
 -- what a layer was written from (1.3.0: without the split record, which changes as it is written)
@@ -882,6 +907,7 @@ function Restore:ClientReport()
 	local art = _G.BanzaiCompat
 	if art and art.lastError then lines[#lines + 1] = 'Banzai Art error (last seen): ' .. tostring(art.lastError) end
 	if art and art.Split and art.Split.lastError then lines[#lines + 1] = 'BANZAI SPLIT paint error (last seen): ' .. tostring(art.Split.lastError) end
+	for _, line in ipairs(self:FeatureLines()) do lines[#lines + 1] = line end -- 1.6.0 (part 3e): what is on / off on this client
 	local spec = Flavor and Flavor.PlayerSpec()
 	if Flavor and Flavor.IsForever() then
 		lines[#lines + 1] = 'talent tree shown as the spec: ' .. (spec and (spec.name .. ' (' .. tostring(spec.points) .. ')') or 'none (a tie, no points spent, or the game did not answer): class only')
@@ -941,6 +967,11 @@ end
 -- yet goes through Character Sync (its snapshot, the master's settings, the
 -- shared profile reused); a character already on Banzai re-applies in full.
 function Restore:ApplyHere(reason)
+	local refused = self:Refused() -- 1.6.0-dev (part 3d): nothing is applied beside a refused addon
+	if refused then
+		Print(ns.Conflicts.Line(refused))
+		return false, ns.Conflicts.Line(refused)
+	end
 	local E = Engine()
 	local record = E and E.mynameRealm and DB().characters[E.mynameRealm]
 	if ns.Sync and not (record and record.applied) then
@@ -958,6 +989,11 @@ function Restore:Apply(reason, options)
 	options = options or {}
 	if InCombatLockdown() then
 		Print('Cannot apply in combat. Try again after combat.')
+		return false
+	end
+	local refused = self:Refused() -- 1.6.0-dev (part 3d)
+	if refused then
+		Print(ns.Conflicts.Line(refused))
 		return false
 	end
 	local E = Engine()
@@ -1039,6 +1075,7 @@ function Restore:Apply(reason, options)
 	local detailsResult = self:ApplyDetails(record, fonts.small)
 	local layoutResult = self:LayoutDetailsSoon()
 	local trackerResult, buttonResult = self:PlaceTopRight(record, key)
+	local platesLine = self:EnsureEnemyPlates() -- 1.6.0-dev (part 3c)
 
 	-- 7. switch this character's ElvUI profile
 	if E.data:GetCurrentProfile() == T.PROFILE and E.data.keys then
@@ -1052,8 +1089,9 @@ function Restore:Apply(reason, options)
 		NAME, VERSION, record.applied.reason, font, report.fonts, report.tags, tostring(report.mediaTagMigrated)))
 	Print('Details: ' .. detailsResult .. ', ' .. layoutResult .. '. Kaliel\'s Tracker: ' .. trackerResult .. '. Minimap buttons: ' .. buttonResult .. '.')
 	Print('Previous ElvUI profile: ' .. tostring(record.previous.elvProfile) .. ', previous private profile: ' .. tostring(record.previous.privateProfile) .. '. Backup & Restore in the BANZAI options puts them back.')
+	if platesLine then Print(platesLine) end
 	self:TrackerOwnership('apply') -- 1.0.2: Blizzard's objective tracker parked while the Banzai tracker shows
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return true
 end
 
@@ -1113,7 +1151,7 @@ function Restore:ArenaProviderNotice()
 	end
 	self.arenaProviderReload, self.arenaProviderPending = nil, nil
 	Print('arena enemy frames: the game\'s own arena frames were showing as a second set. ElvUI now puts them away (ElvUI > UnitFrames > Disabled Blizzard Frames > Arena); BANZAI\'s arena frames are ElvUI\'s. A reload finishes it.')
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return 'CHANGED'
 end
 
@@ -1385,6 +1423,7 @@ function Restore:FrameReport()
 end
 
 function Restore:OnAddonLoaded()
+	if self:Refused() then return end -- 1.6.0-dev (part 3d): nothing is written beside a refused addon (the early answer)
 	local E = Engine()
 	local key = E and E.mynameRealm
 	local record = key and DB().characters[key]
@@ -1423,7 +1462,7 @@ function Restore:Upgrade()
 	record.applied.upgraded = date('%Y-%m-%d %H:%M:%S')
 	Print(format('updated to %s %s: half-width Player / Target / Focus / Target-of-Target, the HEALER row just above them, the BANZAI settings app (click the BANZAI wordmark), the Banzai AFK screen, the tooltip theme and tooltips on the bottom panel and the objectives.', NAME, VERSION))
 	Print('Details: ' .. detailsResult .. ', ' .. layoutResult .. '. Kaliel\'s Tracker: ' .. tostring(settings.tracker) .. '. Minimap buttons: ' .. tostring(settings.button) .. '.')
-	if not early then StaticPopup_Show('BANZAI_RELOAD') end -- settings written too late for this session
+	if not early then Restore:AskReload() end -- settings written too late for this session
 	return true
 end
 
@@ -1511,7 +1550,7 @@ function Restore:Revert()
 	record.restored = date('%Y-%m-%d %H:%M:%S')
 	record.previous = nil
 	Print('Restored. The Bushido / Banzai profiles stay available but are no longer active on this character.')
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return true
 end
 
@@ -1576,9 +1615,8 @@ function Restore:Status()
 	Print('pvp: ' .. self:PvPText())
 	Print('arena enemy frames: ' .. self:ArenaSummary()) -- 1.5.2
 	local art1 = _G.BanzaiCompat
-	local session = art1 and art1.Split and art1.Split.Session and art1.Split:Session()
-	Print(format('frame style: BANZAI %s (this session: BANZAI %s), Details meter style: BANZAI %s', T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC')),
-		session and 'SPLIT' or 'CLASSIC', T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))))
+	Print(format('frame style: %s (this session: %s), Details meter style: BANZAI %s', T.FRAME_STYLE_LABELS[T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC'))],
+		T.FRAME_STYLE_LABELS[Restore.SessionStyle()], T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))))
 	-- Display face and its actual per-selection presentation scale
 	local fontInfo
 	if art1 and art1.Theme and art1.Theme.DisplayFontInfo then fontInfo = art1.Theme:DisplayFontInfo() end
@@ -1604,7 +1642,10 @@ function Restore:Status()
 		tostring(CompatSetting('tooltipTheme', 'BANZAI')), CompatSetting('panelTips', true) and 'on' or 'off'))
 	local sync = ns.Sync
 	if sync and sync.StatusText then Print('character sync: ' .. sync:StatusText()) end
+	for _, line in ipairs(ns.Setup and ns.Setup.Lines() or {}) do Print(line) end -- 1.6.0-dev (part 3d): the automatic setup, the reload question, the conflicts
+	Print(self:BanzaiSlandLine()) -- 1.6.0 (part 3e): the bundled BanzaiSland and the launcher
 	for _, line in ipairs(self:SkinLines()) do Print(line) end -- 1.5.0-dev3
+	for _, line in ipairs(self:ResourceLines()) do Print(line) end -- 1.6.0-dev
 	if record and record.previous then
 		Print('previous ElvUI profile: ' .. tostring(record.previous.elvProfile) .. ', previous private: ' .. tostring(record.previous.privateProfile) .. ', previous Details: ' .. tostring(record.previous.details))
 	end
@@ -1640,7 +1681,7 @@ function Restore:ApplyFonts(display, small)
 		self:ApplyDetails(record, fonts.small)
 		self:LayoutDetails()
 	end
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return fonts
 end
 
@@ -1692,7 +1733,7 @@ function Restore:SetTracker(enabled)
 	local result = 'n/a (Banzai not applied)'
 	if record and record.previous then result = self:SetKalielHidden(record, key, enabled) end
 	self:TrackerOwnership('tracker option') -- 1.0.2: Blizzard's tracker back while the Banzai tracker is off (parked again when it is on)
-	StaticPopup_Show('BANZAI_RELOAD') -- Kaliel's Tracker reads its visibility at load
+	Restore:AskReload() -- Kaliel's Tracker reads its visibility at load
 	return result
 end
 
@@ -1733,7 +1774,7 @@ function Restore:SetPvP(key, on)
 		local profile, P = BanzaiProfile(), ns.Payloads
 		if profile and P then T.ApplyPvP(profile, self:LayerOptions(), P.elvuiProfile) end
 	end)
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return on
 end
 
@@ -1745,7 +1786,7 @@ function Restore:SetIdentityCircles(on)
 		local profile, P = BanzaiProfile(), ns.Payloads
 		if profile and P then T.SetIdentityCircles(profile, on, P.elvuiProfile) end
 	end)
-	StaticPopup_Show('BANZAI_RELOAD') -- mMediaTag builds its portraits at load
+	Restore:AskReload() -- mMediaTag builds its portraits at load
 	return on
 end
 
@@ -1756,7 +1797,7 @@ function Restore:SetToTScale(scale)
 		local profile, P = BanzaiProfile(), ns.Payloads
 		if profile and P then T.ApplyToT(profile, scale, P.elvuiProfile, CompatSetting('frameWidth', T.FRAME_WIDTH), self:LayerOptions()) end
 	end)
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return scale
 end
 
@@ -1803,7 +1844,7 @@ function Restore:SetSmoothBars(on)
 		self:ApplyDetails(record, self:Fonts().small)
 		self:LayoutDetails()
 	end
-	StaticPopup_Show('BANZAI_RELOAD') -- ElvUI and Eltruism read the textures when they build the bars
+	Restore:AskReload() -- ElvUI and Eltruism read the textures when they build the bars
 	return on
 end
 
@@ -1816,7 +1857,7 @@ function Restore:SetActionStyle(style)
 		T.SetCircleButtons(profile, style, P.elvuiProfile, self:Fonts().small, self:ActionLook())
 		T.ApplyActionMovers(profile, P.elvuiProfile, CompatSetting('barHeight', T.BAR_HEIGHT), style ~= 'ELVUI', self:ActionLook())
 	end
-	StaticPopup_Show('BANZAI_RELOAD') -- ElvUI sizes the buttons and places their texts when it builds the bars
+	Restore:AskReload() -- ElvUI sizes the buttons and places their texts when it builds the bars
 	return style
 end
 
@@ -1825,7 +1866,7 @@ function Restore:SetCooldownBars(show)
 	CompatSet('cooldownBars', show)
 	local profile = BanzaiProfile()
 	if profile then T.SetCooldownBars(profile, show) end
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return show
 end
 
@@ -1848,7 +1889,7 @@ function Restore:SetBuffScale(scale)
 	self:Own().layout.buffScale = scale -- 1.0.1: this character's
 	local profile, P = BanzaiProfile(), ns.Payloads
 	if profile and P then T.ApplyAuras(profile, scale, P.elvuiProfile, self:BuffsPanel()) end
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return scale
 end
 
@@ -1921,7 +1962,7 @@ function Restore:SetActionLook(key, value)
 		T.SetCircleButtons(profile, style, P.elvuiProfile, self:Fonts().small, self:ActionLook())
 		T.ApplyActionMovers(profile, P.elvuiProfile, CompatSetting('barHeight', T.BAR_HEIGHT), true, self:ActionLook())
 	end
-	StaticPopup_Show('BANZAI_RELOAD') -- ElvUI sizes the buttons when it builds the bars
+	Restore:AskReload() -- ElvUI sizes the buttons when it builds the bars
 	return value
 end
 
@@ -1938,7 +1979,7 @@ function Restore:SetFrameWidth(width)
 			T.ApplyToT(profile, opts.totScale, P.elvuiProfile, width, opts)
 		end
 	end)
-	StaticPopup_Show('BANZAI_RELOAD')
+	Restore:AskReload()
 	return width
 end
 
@@ -2110,21 +2151,73 @@ function Restore:ClassicEdit(fn)
 	local reverted = profile and T.RevertFrameStyle(profile, DB().splitLayer)
 	local a, b = fn()
 	local E = Engine()
-	if profile and E and E.mynameRealm and (reverted or T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC')) == 'SPLIT') then
+	if profile and E and E.mynameRealm and (reverted or Restore.LayerStyle() ~= 'CLASSIC') then
 		self:CharacterLayer(E.mynameRealm, true)
 	end
 	return a, b
 end
 
--- BANZAI > UNIT FRAMES > FRAME STYLE: CLASSIC | SPLIT, this character's choice;
--- the ElvUI side is its layer (written now), a reload builds the frames with it
+-- the frame style this session runs: CLASSIC, SPLIT, or - a Shotokan session - the Shotokan layout chosen (one
+-- Shotokan layout to another follows at once: Restore:SetFrameStyle)
+function Restore.SessionStyle()
+	local art = _G.BanzaiCompat
+	local split = art and art.Split
+	if not (split and split.Session and split:Session()) then return 'CLASSIC' end
+	if split.ShotokanPlayer and split:ShotokanPlayer() then
+		local chosen = T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC'))
+		return T.IsShotokan(chosen) and chosen or 'SHOTOKAN'
+	end
+	return 'SPLIT'
+end
+
+-- BANZAI > UNIT FRAMES > FRAME STYLE: CLASSIC | SPLIT | SHOTOKAN | GHOST | SHOTOKANSPLIT, this character's choice;
+-- the ElvUI side is its layer (written now), a reload builds the frames with it. 1.6.0-dev (part 3b): from one
+-- Shotokan layout to another in a Shotokan session nothing needs a reload - the layer is written, ElvUI's movers place
+-- the Player frame and its power bar again and the block follows (Restore:ShotokanMove). Returns the style and
+-- whether it applied at once.
 function Restore:SetFrameStyle(style)
 	style = T.FrameStyle(style)
+	local before = Restore.SessionStyle()
 	CompatSet('frameStyle', style)
 	local E = Engine()
 	if BanzaiProfile() and E and E.mynameRealm then self:CharacterLayer(E.mynameRealm, true) end
-	StaticPopup_Show('BANZAI_RELOAD')
-	return style
+	local live = T.IsShotokan(before) and T.IsShotokan(Restore.LayerStyle())
+	if live then
+		self:ShotokanMove()
+	else
+		Restore:AskReload()
+	end
+	return style, live
+end
+
+-- ElvUI's own Player frame after the Shotokan layer changed in a Shotokan session: ElvUI updates the frame from its
+-- profile (UF:CreateAndUpdateUF - its size, its power bar) and places every mover again (E:SetMoversPositions) - out of
+-- combat; in combat once when it ends
+function Restore:ShotokanMove()
+	if InCombatLockdown() then
+		Restore.shotokanPending = true
+		return 'combat'
+	end
+	Restore.shotokanPending = nil
+	local E = Engine()
+	if not E then return false end
+	local UF = E.GetModule and E:GetModule('UnitFrames', true)
+	if UF and UF.CreateAndUpdateUF then pcall(UF.CreateAndUpdateUF, UF, 'player') end
+	if E.SetMoversPositions then pcall(E.SetMoversPositions, E) end
+	local art = _G.BanzaiCompat
+	if art and art.Shotokan and art.Shotokan.Refresh then pcall(art.Shotokan.Refresh, art.Shotokan) end
+	return true
+end
+
+-- a Banzai Art choice the Shotokan layer is written from (the class resource bar's scale: the room's size and the
+-- block's place): the layer again when it changed, and in a Shotokan session ElvUI's Player frame follows at once
+function Restore:ShotokanFollow()
+	if not T.IsShotokan(Restore.LayerStyle()) then return false end
+	local E = Engine()
+	if not (BanzaiProfile() and E and E.mynameRealm) then return false end
+	if not self:CharacterLayer(E.mynameRealm) then return false end -- (the same layer: nothing to follow)
+	if not T.IsShotokan(Restore.SessionStyle()) then return 'reload' end
+	return self:ShotokanMove()
 end
 
 -- a BANZAI SPLIT choice: positions move the frames at once (ElvUI's movers, out of
@@ -2136,13 +2229,13 @@ function Restore:SetSplit(key, value)
 	if not (Restore.SPLIT_LIVE[key] or Restore.SPLIT_RELOAD[key] or Restore.SPLIT_ART[key]) then return nil end -- 1.3.1: splitThickness is a reload key
 	CompatSet(key, value)
 	local value2 = CompatSetting(key, value) -- as Banzai Art keeps it (in range)
-	if T.FrameStyle(CompatSetting('frameStyle', 'CLASSIC')) ~= 'SPLIT' or not (Restore.SPLIT_LIVE[key] or Restore.SPLIT_RELOAD[key]) then return value2 end
+	if Restore.LayerStyle() == 'CLASSIC' or not (Restore.SPLIT_LIVE[key] or Restore.SPLIT_RELOAD[key]) then return value2 end -- (1.6.0-dev part 3b: the Shotokan layouts too)
 	local E = Engine()
 	if BanzaiProfile() and E and E.mynameRealm then self:CharacterLayer(E.mynameRealm, true) end
 	if Restore.SPLIT_LIVE[key] then
 		if E and E.SetMoversPositions and not InCombatLockdown() then pcall(E.SetMoversPositions, E) end
 	else
-		StaticPopup_Show('BANZAI_RELOAD')
+		Restore:AskReload()
 	end
 	return value2
 end
@@ -2166,7 +2259,7 @@ end
 -- and of the two live windows (Details' own settings and SetBarSettings, which
 -- re-anchors and refreshes its rows); out of combat (after it otherwise)
 function Restore:ApplyDetailsStyle()
-	local style = T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))
+	local style = self:DetailsStyleHere()
 	local details = _G.Details
 	if not (details and details.GetProfile and details.GetCurrentProfileName and details:GetCurrentProfileName() == T.PROFILE) then return 'skipped (Details not on the Banzai profile)' end
 	if InCombatLockdown() then
@@ -2178,30 +2271,96 @@ function Restore:ApplyDetailsStyle()
 	local face = self:CompactNameFace() -- 1.3.1
 	local P = ns.Payloads
 	local historical = P and type(P.detailsProfile) == 'table' and type(P.detailsProfile.instances) == 'table' and P.detailsProfile.instances or {}
-	local function restyle(row, index)
+	local profile = details:GetProfile(T.PROFILE)
+	local windows = profile and type(profile.instances) == 'table' and profile.instances or {}
+	-- 1.6.0-dev (part 3c) BANZAI Weave: what each window's rows were before it is kept once (the live window's, else the
+	-- profile's) and given back when another style is chosen, the chosen style's own rows then laid over them
+	local db = DB()
+	local weave = self:DetailsWeaveLook()
+	if style == 'WEAVE' then
+		db.detailsRowsKept = type(db.detailsRowsKept) == 'table' and db.detailsRowsKept or {}
+		for index = 1, math.max(2, #windows) do
+			local live = details.GetInstance and details:GetInstance(index)
+			local holder = (type(live) == 'table' and type(live.row_info) == 'table' and live) or (type(windows[index]) == 'table' and type(windows[index].row_info) == 'table' and windows[index]) or nil
+			if holder and db.detailsRowsKept[index] == nil then
+				local scale = (type(holder.window_scale) == 'number' and holder.window_scale > 0) and holder.window_scale or 1
+				-- (rows that already are BANZAI Weave's - a style kept from before - are not what to give back)
+				if not T.DetailsWeaveHolds(holder.row_info, weave.height / scale, 1 / scale) then db.detailsRowsKept[index] = T.DetailsRowKeep(holder.row_info) end
+			end
+		end
+	end
+	local kept = type(db.detailsRowsKept) == 'table' and db.detailsRowsKept or nil
+	local function restyle(row, index, window)
+		if style == 'WEAVE' then
+			local scale = (type(window.window_scale) == 'number' and window.window_scale > 0) and window.window_scale or 1
+			return T.DetailsWeaveRow(row, weave.height / scale, 1 / scale, weave.ink)
+		end
+		if kept and kept[index] then T.DetailsRowGiveBack(row, kept[index]) end
 		if style == 'COMPACT' then return T.DetailsCompactRow(row, icon, face) end
 		return T.DetailsCurrentRow(row, historical[index] and historical[index].row_info)
 	end
-	local profile = details:GetProfile(T.PROFILE)
-	for index, window in pairs(profile and type(profile.instances) == 'table' and profile.instances or {}) do
-		if type(window) == 'table' and type(window.row_info) == 'table' then restyle(window.row_info, index) end
+	for index, window in pairs(windows) do
+		if type(window) == 'table' and type(window.row_info) == 'table' then restyle(window.row_info, index, window) end
 	end
 	local n = 0
 	for i = 1, 2 do
 		local window = details.GetInstance and details:GetInstance(i)
 		if window and type(window.row_info) == 'table' then
-			local row = restyle(window.row_info, i)
+			local row = restyle(window.row_info, i, window)
+			local full = style == 'WEAVE' or (kept and kept[i]) -- the bar's own texture and colours changed too
 			if window.SetBarSettings then
-				pcall(window.SetBarSettings, window, row.height, nil, nil, nil, nil, nil, nil, nil, row.no_icon and '' or row.icon_file, row.start_after_icon, row.space.between, nil, row.icon_size_offset)
+				if full then
+					local class = (type(row.texture_class_colors) == 'boolean') and row.texture_class_colors or nil
+					local backClass = (type(row.texture_background_class_color) == 'boolean') and row.texture_background_class_color or nil
+					pcall(window.SetBarSettings, window, row.height, row.texture, class, nil, row.texture_background, backClass, nil, row.alpha, row.no_icon and '' or row.icon_file, row.start_after_icon, type(row.space) == 'table' and row.space.between or nil, nil, row.icon_size_offset)
+					-- the specialisation icons are a switch of Details' own (it starts or stops its spec tracking)
+					if window.SetBarSpecIconSettings and type(row.use_spec_icons) == 'boolean' and not row.no_icon then
+						pcall(window.SetBarSpecIconSettings, window, row.use_spec_icons, row.spec_file, true)
+					end
+				else
+					pcall(window.SetBarSettings, window, row.height, nil, nil, nil, nil, nil, nil, nil, row.no_icon and '' or row.icon_file, row.start_after_icon, row.space.between, nil, row.icon_size_offset)
+				end
 			elseif window.InstanceRefreshRows then
 				pcall(window.InstanceRefreshRows, window)
 			end
 			n = n + 1
 		end
 	end
-	DB().detailsStyleApplied = style
-	DB().detailsFaceApplied = face or false
+	if style ~= 'WEAVE' then db.detailsRowsKept = nil end
+	db.detailsStyleApplied = style
+	db.detailsFaceApplied = face or false
+	-- Banzai Art's part of the style on the live windows (Meter.lua: the strands, the neutral rows, the skin's art)
+	local art = _G.BanzaiCompat
+	if art and art.Meter and art.Meter.Look then pcall(art.Meter.Look) end
 	return style .. ' meter rows on ' .. n .. ' windows'
+end
+
+-- 1.6.0-dev (part 3c) the meter style written on this client: the chosen one (1.6.0 part 3e: BANZAI Weave on WoW Forever
+-- too - Details' own row settings are the same there)
+function Restore:DetailsStyleHere()
+	return T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))
+end
+
+-- 1.6.0-dev (part 3c) what BANZAI Weave's rows are laid for: the windows' height (UI units, Banzai Art's frame or
+-- T.DETAILS_LAYOUT) and the row text colour for the panel background
+function Restore:DetailsWeaveLook()
+	local L = (_G.BanzaiCompat and _G.BanzaiCompat.DETAILS) or T.DETAILS_LAYOUT
+	local parchment = CompatSetting('panelBackground', 'GLASS') == 'PARCHMENT'
+	return { height = (type(L) == 'table' and type(L.height) == 'number') and L.height or T.DETAILS_LAYOUT.height, ink = parchment and T.DETAILS_STYLE.ink or T.DETAILS_STYLE.text }
+end
+
+-- are the live windows' rows still BANZAI Weave's (a Details skin or profile change writes its own)?
+function Restore:DetailsWeaveHeld()
+	local details = _G.Details
+	local look = self:DetailsWeaveLook()
+	for i = 1, 2 do
+		local window = details and details.GetInstance and details:GetInstance(i)
+		if window and type(window.row_info) == 'table' then
+			local scale = (type(window.window_scale) == 'number' and window.window_scale > 0) and window.window_scale or 1
+			if not T.DetailsWeaveHolds(window.row_info, look.height / scale, 1 / scale) then return false end
+		end
+	end
+	return true
 end
 
 -- The COMPACT names follow the selected BANZAI display face.
@@ -2258,10 +2417,199 @@ function Restore:HeaderReport()
 	return lines
 end
 
+-- 1.6.0-dev (part 3a) /banzai resource ...: the class resource bar, Banzai Art's (Resource.lua) - the same choices
+-- as BANZAI > CLASS RESOURCE. Returns the lines to print.
+function Restore:ResourceCommand(rest)
+	local art = _G.BanzaiCompat
+	local resource = art and art.Resource
+	if not (resource and resource.Command) then return { 'Banzai Art is not loaded: no class resource bar.' } end
+	local ok, lines = pcall(resource.Command, rest)
+	if not ok then return { 'the class resource bar: ' .. tostring(lines) } end
+	self:ShotokanFollow() -- 1.6.0-dev (part 3b): the scale sizes a Shotokan Player frame (its layer again when it changed)
+	return lines
+end
+
+-- 1.6.0-dev (part 3a) /banzai frame split | classic | health | fill | art: the frame style (BANZAI > UNIT FRAMES >
+-- FRAME STYLE, a reload builds it) and the Player's bars (BANZAI > APPEARANCE > PLAYER BARS, Banzai Art's PlayerBars.lua)
+-- 1.6.0-dev (part 3b) + shotokan | ghost | shotokansplit (the Shotokan Player layouts) and opacity <5-40> | castbar
+-- above|below | emblem gap|touch (Banzai Art's Shotokan.lua)
+Restore.FRAME_WORDS = { split = 'SPLIT', classic = 'CLASSIC', shotokan = 'SHOTOKAN', ghost = 'GHOST', shotokansplit = 'SHOTOKANSPLIT' }
+Restore.SHOTOKAN_WORDS = { opacity = true, castbar = true, emblem = true }
+function Restore:FrameCommand(rest)
+	local sub = string.match(string.lower(rest or ''), '^(%S*)')
+	local style = Restore.FRAME_WORDS[sub]
+	local art = _G.BanzaiCompat
+	if style then
+		local live
+		style, live = self:SetFrameStyle(style)
+		return { 'frame style: ' .. T.FRAME_STYLE_LABELS[style] .. (live and ' (applied now)' or ' (a reload builds it)') }
+	end
+	if Restore.SHOTOKAN_WORDS[sub] then
+		local shotokan = art and art.Shotokan
+		if not (shotokan and shotokan.Command) then return { 'Banzai Art is not loaded: no Shotokan layouts.' } end
+		local ok, lines = pcall(shotokan.Command, rest)
+		if not ok then return { 'the Shotokan layouts: ' .. tostring(lines) } end
+		if lines then return lines end
+		return { (art.PlayerBars and art.PlayerBars.HELP) or '/banzai frame opacity <5-40> | castbar above|below | emblem gap|touch' }
+	end
+	local bars = art and art.PlayerBars
+	if not (bars and bars.Command) then return { 'Banzai Art is not loaded: no Player bars.' } end
+	local ok, lines = pcall(bars.Command, rest)
+	if not ok then return { 'the Player bars: ' .. tostring(lines) } end
+	return lines
+end
+
+-- 1.6.0-dev (part 3c) APPLY BANZAI: the game's enemy nameplates on (Banzai Art's Target.EnsureEnemyPlates: out of combat,
+-- only with "Turn enemy nameplates on with Apply BANZAI"). Returns the line to print, or nil (on already, or nothing said).
+Restore.PLATE_LINES = { TURNED_ON = true, KEPT = true, REFUSED = true, COMBAT = true }
+function Restore:EnsureEnemyPlates()
+	local art = _G.BanzaiCompat
+	local target = art and art.Target
+	if not (target and target.EnsureEnemyPlates) then return nil end
+	local ok, state = pcall(target.EnsureEnemyPlates)
+	if ok and Restore.PLATE_LINES[state] then return target.PLATE_STATES[state] end
+	return nil
+end
+
+-- 1.6.0-dev (part 3c) the nameplates' health bar height into the BANZAI ElvUI profile at once: this character's layer
+-- again, then ElvUI's nameplates laid out again (out of combat; after it otherwise). Returns what was done.
+function Restore:ApplyPlateHeight()
+	local E = Engine()
+	if not (BanzaiProfile() and E and E.mynameRealm) then return 'kept (no BANZAI ElvUI profile yet: Apply BANZAI writes it)' end
+	self:CharacterLayer(E.mynameRealm, true)
+	if E.data and E.data.GetCurrentProfile and E.data:GetCurrentProfile() ~= T.PROFILE then return 'written into the BANZAI profile (not the active one)' end
+	if InCombatLockdown() then
+		self.plateHeightPending = true
+		return 'written - ElvUI\'s nameplates follow when combat ends'
+	end
+	self.plateHeightPending = nil
+	local NP = E.GetModule and E:GetModule('NamePlates', true)
+	if NP and NP.ConfigureAll then
+		pcall(NP.ConfigureAll, NP)
+		return 'applied now'
+	end
+	return 'written - ElvUI\'s nameplates follow at the next reload'
+end
+
+-- 1.6.0-dev (part 3c) /banzai target ...: the target visibility, Banzai Art's (Target.lua) - the same choices as BANZAI >
+-- APPEARANCE > TARGET VISIBILITY. Returns the lines to print.
+function Restore:TargetCommand(rest)
+	local art = _G.BanzaiCompat
+	local target = art and art.Target
+	if not (target and target.Command) then return { 'Banzai Art is not loaded: no target visibility.' } end
+	local ok, lines, chosen = pcall(target.Command, rest)
+	if not ok then return { 'the target visibility: ' .. tostring(lines) } end
+	if chosen == 'plateHeight' then lines[#lines + 1] = 'nameplate height: ' .. self:ApplyPlateHeight() end
+	return lines
+end
+
+-- 1.6.0-dev (part 3c) a TARGET VISIBILITY choice from the options page (one implementation with the command)
+function Restore:SetTargetOption(key, value)
+	local art = _G.BanzaiCompat
+	local target = art and art.Target
+	if not (target and target.Choose) then return nil end
+	local _, kept = target.Choose(key, value)
+	if key == 'plateHeight' then self:ApplyPlateHeight() end
+	return kept
+end
+
+-- 1.6.0-dev (part 3c) /banzai meter ...: the meters (Banzai Art's Meter.lua). Returns the lines to print.
+function Restore:MeterCommand(rest)
+	local art = _G.BanzaiCompat
+	local meter = art and art.Meter
+	if not (meter and meter.Command) then return { 'Banzai Art is not loaded: no meter reset.' } end
+	local ok, lines = pcall(meter.Command, rest)
+	if not ok then return { 'the meters: ' .. tostring(lines) } end
+	return lines
+end
+
+-- 1.6.0-dev (part 3a) the class resource bar and the Player's bars in /banzai status
+-- 1.6.0 (part 3e): BanzaiSland, bundled with BANZAI UI as its own folder (from the BanzaiSland 1.1.0 release tree, byte
+-- for byte). Its running copy answers through BanzaiSlandAPI: the addon version (addonVersion / GetAddonVersion - its
+-- .version is the extension API's number and is not read here), IsAddonVersionAtLeast, and whether its integrated BANZAI
+-- SLAND wordmark hosts the BANZAI launcher (HostsBanzaiLauncher; Banzai Art's wordmark steps aside then). One line.
+Restore.BANZAISLAND_BUNDLED = '1.1.0'
+function Restore:BanzaiSlandLine()
+	local api = _G.BanzaiSlandAPI
+	if type(api) ~= 'table' then
+		return 'BanzaiSland: not loaded - it comes with BANZAI UI as the BanzaiSland folder (enable it in the AddOns list); BANZAI\'s own wordmark opens these settings meanwhile'
+	end
+	local version
+	if type(api.GetAddonVersion) == 'function' then
+		local ok, v = pcall(api.GetAddonVersion)
+		if ok and type(v) == 'string' then version = v end
+	end
+	if not version and type(api.addonVersion) == 'string' then version = api.addonVersion end
+	local current = true
+	if type(api.IsAddonVersionAtLeast) == 'function' then
+		local ok, yes = pcall(api.IsAddonVersionAtLeast, Restore.BANZAISLAND_BUNDLED)
+		current = not ok or yes ~= false
+	elseif not version then
+		current = false -- (a BanzaiSland older than 1.1.0 names no addon version)
+	end
+	local art = _G.BanzaiCompat
+	local hosted = false
+	if art and art.LauncherHosted then
+		hosted = art:LauncherHosted() and true or false -- Banzai Art's own answer (the push and the pull side)
+	elseif type(api.HostsBanzaiLauncher) == 'function' then
+		local ok, yes = pcall(api.HostsBanzaiLauncher)
+		hosted = ok and yes == true
+	end
+	return 'BanzaiSland ' .. tostring(version or 'older than 1.1.0') .. ': loaded'
+		.. (current and '' or (' - older than the ' .. Restore.BANZAISLAND_BUNDLED .. ' BANZAI UI brings (another copy of BanzaiSland replaced it: update or remove that one)'))
+		.. (hosted and '; it hosts the BANZAI launcher (its BANZAI half opens these settings)' or '; its wordmark is not shown: BANZAI\'s own wordmark stays')
+end
+
+-- 1.6.0 (part 3e): the 1.6.0 features and whether they run on this client - the same answer on Retail and on WoW
+-- Forever (/banzai forever, /banzai status). Each is asked of its own module; a module that is not loaded says so.
+function Restore:FeatureLines()
+	local art = _G.BanzaiCompat
+	local forever = Flavor and Flavor.IsForever() or false
+	local function Has(name) return art and art[name] and true or false end
+	local lines = { '1.6.0 features on ' .. (forever and 'WoW Forever' or 'Retail') .. ':' }
+	local resource = Has('Resource') and art.Resource
+	if resource then
+		local ok, state = pcall(resource.State)
+		local mapped = ok and type(state) == 'table' and state.rule and state.rule.treatment ~= 'NORMAL'
+		local line = forever and resource.ForeverLine and resource.ForeverLine() or nil
+		lines[#lines + 1] = '  class resource bar: ' .. ((ok and type(state) == 'table' and state.mode == 'CUSTOM') and 'ON' or (mapped and 'ON for this class (not drawn now: ' .. tostring(state.why) .. ')' or 'OFF for this character'))
+			.. (forever and (' - by class and talent tree; ' .. tostring(line)) or ' - by specialisation (all 40)')
+	else
+		lines[#lines + 1] = '  class resource bar: Banzai Art is not loaded'
+	end
+	lines[#lines + 1] = '  player bars (health colour, fill, frame art): ' .. (Has('PlayerBars') and 'ON' or 'Banzai Art is not loaded')
+	lines[#lines + 1] = '  Shotokan / Shotokan Ghost / Shotokan Split: ' .. (Has('Shotokan') and ('ON' .. (forever and ' (the class frames where the resource bar has art for the class and tree, else the plain frame)' or '')) or 'Banzai Art is not loaded')
+	lines[#lines + 1] = '  target visibility (rings, plate size, fading, plate height, arena rings): ' .. (Has('Target') and 'ON' or 'Banzai Art is not loaded')
+	lines[#lines + 1] = '  meters (BANZAI Weave, reset on a new instance / arena round, extra windows): ' .. (Has('Meter') and ('ON' .. ((_G.Details == nil) and ' (Details is not installed: nothing to do)' or '')) or 'Banzai Art is not loaded')
+	local setup = ns.Setup
+	lines[#lines + 1] = '  automatic setup once per character: ' .. (setup and (setup.Auto() and 'ON' or 'OFF (/banzai autoapply on)') or '?')
+		.. (forever and ' - only when every required component is ready (/banzai forever, above)' or '')
+	lines[#lines + 1] = '  ' .. self:BanzaiSlandLine()
+	if forever then lines[#lines + 1] = '  Retail-only and left out here: the 1.5.3 filled CHAT / DETAILS layout and the chat tabs on the CHAT header' end
+	return lines
+end
+
+function Restore:ResourceLines()
+	local art = _G.BanzaiCompat
+	local out = {}
+	for _, name in ipairs({ 'Resource', 'PlayerBars', 'Shotokan', 'Target', 'Meter' }) do -- (1.6.0-dev part 3b: + the Shotokan block; part 3c: + the target visibility and the meters; by name - one missing never hides the rest)
+		local module = art and art[name]
+		if module and module.Lines then
+			local ok, lines = pcall(module.Lines)
+			if ok and type(lines) == 'table' then
+				for _, line in ipairs(lines) do out[#out + 1] = line end
+			end
+		end
+	end
+	return out
+end
+
 local detailsEvents = CreateFrame('Frame')
 detailsEvents:RegisterEvent('PLAYER_REGEN_ENABLED')
 detailsEvents:SetScript('OnEvent', function()
 	if Restore.detailsStylePending then Restore:ApplyDetailsStyle() end
+	if Restore.shotokanPending then Restore:ShotokanMove() end -- 1.6.0-dev (part 3b): ElvUI's Player frame waited for combat to end
+	if Restore.plateHeightPending then Restore:ApplyPlateHeight() end -- 1.6.0-dev (part 3c): ElvUI's nameplates waited for combat to end
 	if Restore.detailsGeometryPending then -- 1.3.6: the gutter's window places waited for combat to end
 		Restore.detailsGeometryPending = nil
 		Restore:LayoutDetails(true)
@@ -2281,13 +2629,82 @@ StaticPopupDialogs.BANZAI_RELOAD = {
 	hideOnEscape = true,
 	preferredIndex = 3,
 }
+-- 1.6.0-dev (part 3d): the automatic setup's one question (Setup.lua words it)
+StaticPopupDialogs.BANZAI_SETUP = {
+	text = '%s',
+	button1 = 'Reload now',
+	button2 = 'Later',
+	OnAccept = function() ReloadUI() end,
+	OnCancel = function() Print('BANZAI is applied on this character: type /reload when you are ready, so ElvUI builds its frames from the BANZAI profile.') end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
+-- 1.6.0-dev (part 3d) THE RELOAD QUESTION, ONE GATE (the EllesmereUI edition 1.1.2's Commands.OfferReload, its kill
+-- switch): every BANZAI reload question passes here. While the automatic setup runs (Setup.Run) the setup's own
+-- question is asked instead of the plain one; with /banzai reloadprompt off one chat line replaces either.
+-- Returns true when a question was shown.
+function Restore:ReloadPrompt() return DB().reloadPrompt ~= false end
+function Restore:AskReload()
+	local setup = ns.Setup
+	local text = (self.setupRun and setup and setup.Question) and setup.Question(self.setupRun) or nil
+	if not self:ReloadPrompt() then
+		Print((text and 'BANZAI is set up on this character.' or 'A reload finishes this.') .. ' Type /reload (the reload question is off: /banzai reloadprompt on).')
+		return false
+	end
+	if text then
+		StaticPopup_Show('BANZAI_SETUP', text)
+	else
+		StaticPopup_Show('BANZAI_RELOAD')
+	end
+	return true
+end
+
+-- /banzai reloadprompt on | off. Returns the lines to print.
+function Restore:ReloadPromptCommand(rest)
+	local arg = string.lower(string.match(rest or '', '^%s*(%S*)') or '')
+	if arg == 'on' or arg == 'off' then DB().reloadPrompt = (arg == 'on') end
+	return { 'reload question: ' .. (self:ReloadPrompt() and 'ON - BANZAI asks "Reload now / Later" after a change that needs a reload' or 'OFF - one chat line instead of the question')
+		.. '. /banzai reloadprompt on | off' }
+end
 
 SLASH_BANZAI1 = '/banzai'
 SLASH_BANZAI2 = '/bushido'
 SlashCmdList.BANZAI = function(input)
 	local command, argument = string.match(input or '', '^%s*(%S*)%s*(%S*)')
+	local rest = string.match(input or '', '^%s*%S*%s*(.-)%s*$') or '' -- 1.6.0-dev: everything after the command
 	command = string.lower(command or '')
-	if command == 'apply' then
+	-- 1.6.0-dev (part 3d): beside a refused addon /banzai says why; status still reports and restore still puts this
+	-- character's own setup back (the way out), nothing else runs
+	local refused = Restore:Refused()
+	if refused and command ~= 'restore' then
+		Print(ns.Conflicts.Line(refused))
+		if command == 'status' then
+			for _, line in ipairs(ns.Setup and ns.Setup.Lines() or {}) do Print(line) end
+		end
+		return
+	end
+	if command == 'autoapply' then
+		-- 1.6.0-dev (part 3d): the automatic setup, once on every character (Setup.lua)
+		for _, line in ipairs(ns.Setup and ns.Setup.AutoCommand(rest) or { 'the automatic setup is not loaded' }) do Print(line) end
+	elseif command == 'reloadprompt' then
+		-- 1.6.0-dev (part 3d): the reload question's kill switch
+		for _, line in ipairs(Restore:ReloadPromptCommand(rest)) do Print(line) end
+	elseif command == 'resource' then
+		-- 1.6.0-dev: the class resource bar (the same choices as BANZAI > CLASS RESOURCE)
+		for _, line in ipairs(Restore:ResourceCommand(rest)) do Print(line) end
+	elseif command == 'frame' then
+		-- 1.6.0-dev: the frame style and the Player's bars (BANZAI > APPEARANCE > PLAYER BARS)
+		for _, line in ipairs(Restore:FrameCommand(rest)) do Print(line) end
+	elseif command == 'target' then
+		-- 1.6.0-dev (part 3c): the target visibility (the same choices as BANZAI > APPEARANCE > TARGET VISIBILITY)
+		for _, line in ipairs(Restore:TargetCommand(rest)) do Print(line) end
+	elseif command == 'meter' then
+		-- 1.6.0-dev (part 3c): the meters' reset and Details windows 3 and up (BANZAI > LAYOUT > DETAILS)
+		for _, line in ipairs(Restore:MeterCommand(rest)) do Print(line) end
+	elseif command == 'apply' then
 		Restore:ApplyHere('manual')
 	elseif command == 'restore' then
 		Restore:Revert()
@@ -2318,7 +2735,7 @@ SlashCmdList.BANZAI = function(input)
 		for _, line in ipairs(Restore:HeaderReport()) do Print(line) end
 	elseif command == 'status' then
 		Restore:Status()
-		Print('commands: /banzai (options) | status | forever | arena | frames | header | apply | restore | theme vibrant|class | bars smooth|weave | role auto|dps|healer | editmode')
+		Print('commands: /banzai (options) | status | forever | arena | frames | header | apply | restore | autoapply on|off | reloadprompt on|off | theme vibrant|class | bars smooth|weave | role auto|dps|healer | editmode | resource ... | frame ... | target ... | meter ...')
 	elseif command == 'forever' or command == 'preflight' or command == 'client' then
 		-- 1.5.0-dev1: the client, the prerequisites as Banzai really uses them, and what the client adapter did
 		for _, line in ipairs(Restore:ClientReport()) do Print(line) end
@@ -2328,10 +2745,21 @@ SlashCmdList.BANZAI = function(input)
 	end
 end
 
--- first login: apply once (AUTO_APPLY); a character on an older build: Banzai layer
+-- 1.6.0-dev (part 3d): beside a refused addon one line, at login, says why (and each warning its own line)
+function Restore:ConflictNotice()
+	local conflicts = ns.Conflicts
+	if not conflicts then return nil end
+	local result = conflicts.Result()
+	for _, hit in ipairs(result.refused) do Print(conflicts.Line(hit)) end
+	for _, hit in ipairs(result.warned) do Print(conflicts.WarnLine(hit)) end
+	return result.refused[1]
+end
+
+-- first login: BANZAI sets itself up once (Setup.lua); a character on an older build: Banzai layer
 function Restore:OnLogin()
 	local E = Engine()
 	if not (E and E.Initialized) then return end
+	if self:ConflictNotice() then return 'REFUSED' end -- 1.6.0-dev (part 3d): nothing else runs
 	local key = E.mynameRealm
 	local record = DB().characters[key]
 	local result
@@ -2340,8 +2768,12 @@ function Restore:OnLogin()
 		record.arenaSystem = nil
 		if record.previous then record.previous.arenaAddonState = nil end
 	end
-	if AUTO_APPLY[key] and not (record and (record.applied or record.restored)) then
-		result = self:Apply('first login')
+	-- 1.6.0-dev (part 3d): the automatic setup - a new character applies BANZAI once, one that left the BANZAI profile
+	-- returns to it (NEW / AWAY: applied now, or after combat); a restored one stays off. Its apply writes the layer
+	-- and the version, so the upgrade steps below are not needed after it.
+	local setup = ns.Setup and ns.Setup.Login() or nil
+	if setup == 'NEW' or setup == 'AWAY' then
+		result = ns.Setup.ran or 'WAIT'
 	elseif record and record.applied and (record.layer or 0) < T.LAYER then
 		result = self:Upgrade()
 	elseif record and record.applied and record.applied.version ~= VERSION then
@@ -2350,7 +2782,9 @@ function Restore:OnLogin()
 		record.applied.upgraded = date('%Y-%m-%d %H:%M:%S')
 		if CHANNEL == 'release' then
 			-- 1.5.3: what is new is named once, on the client that has it (WoW Forever keeps its 1.5.2 chat and Details layout)
-			local new = T.Filled() and ': chat and the DAMAGE / HEALING meters now fill their bamboo frames, and the chat tabs stand on the CHAT header' or ''
+			-- 1.6.0: the features from the EllesmereUI edition, on both clients (WoW Forever: the resource bar by talent tree)
+			local new = ': class resource bars, the Shotokan player layouts, target visibility, BANZAI Weave meters with the meter reset, the automatic setup once per character and BanzaiSland included'
+				.. ((Flavor and Flavor.IsForever()) and ' (on WoW Forever the resource bar follows your class and talent tree)' or '')
 			Print(format('updated to %s %s (%s)%s. /banzai forever shows the client report.', NAME, VERSION, Flavor and Flavor.ClientText() or 'Retail', new))
 		else
 			Print(format('updated to %s %s (%s, %s). /banzai forever shows the client report.', NAME, VERSION, CHANNEL, Flavor and Flavor.ClientText() or 'Retail')) -- 1.5.0-dev1
@@ -2366,8 +2800,9 @@ function Restore:OnLogin()
 		result = true
 	end
 	-- 1.3.0: the shared Details profile shows this character's meter style (only when it differs from what was applied last)
-	local style = T.DetailsStyle(CompatSetting('detailsStyle', 'CURRENT'))
-	if record and record.applied and (style ~= T.DetailsStyle(DB().detailsStyleApplied) or (style == 'COMPACT' and (self:CompactNameFace() or false) ~= DB().detailsFaceApplied)) then self:ApplyDetailsStyle() end -- 1.3.1: or the COMPACT names' font
+	local style = self:DetailsStyleHere()
+	if record and record.applied and (style ~= T.DetailsStyle(DB().detailsStyleApplied) or (style == 'COMPACT' and (self:CompactNameFace() or false) ~= DB().detailsFaceApplied)
+		or (style == 'WEAVE' and not self:DetailsWeaveHeld())) then self:ApplyDetailsStyle() end -- 1.3.1: or the COMPACT names' font; 1.6.0-dev part 3c: or Weave rows Details wrote over
 	self:TrackerOwnership('login')
 	-- 1.5.2: one arena enemy system - the login check: the notice and the reload question for what was switched while loading
 	pcall(self.ArenaProvider, self, 'login')

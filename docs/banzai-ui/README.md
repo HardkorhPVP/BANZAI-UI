@@ -1,6 +1,6 @@
 # BANZAI UI
 
-**Version 1.5.3** - World of Warcraft Retail 12.1.5 (Interface 120105) and WoW Forever 1.60.1 (Interface 16001). One package for both clients; WoW Forever specifics: [WOW-FOREVER.md](WOW-FOREVER.md).
+**Version 1.6.0** - World of Warcraft Retail 12.1.7 and 12.1.5 (Interface 120107, 120105) and WoW Forever 1.60.1 (Interface 16001). BanzaiSland is included as its own folder. One package for both clients; WoW Forever specifics: [WOW-FOREVER.md](WOW-FOREVER.md).
 
 BANZAI UI is a complete ElvUI-based look for World of Warcraft: a bamboo construction around chat, meters, minimap and buffs, a green -> emerald -> violet -> purple identity gradient on every frame, and Darren's original class identity artwork for all thirteen classes. It installs as two addons:
 
@@ -13,7 +13,7 @@ BANZAI UI is a complete ElvUI-based look for World of Warcraft: a bamboo constru
 
 - **ElvUI** - required.
 - **JiberishMedia** - required. Separate download under its own licence; it is **not** included in this zip.
-- Optional (used when installed, never required): Details!, ElvUI_mMediaTag + !mMT_MediaPack, ElvUI_EltreumUI (Eltruism), JiberishIcons, BanzaiSland, !KalielsTracker, MinimapButtonButton; on WoW Forever also Zygor Guides Viewer and Baganator for their optional [window skins](WINDOW-SKINS.md).
+- Included: BanzaiSland (its own folder in the zip). Optional (used when installed, never required): Details!, ElvUI_mMediaTag + !mMT_MediaPack, ElvUI_EltreumUI (Eltruism), JiberishIcons, !KalielsTracker, MinimapButtonButton; on WoW Forever also Zygor Guides Viewer and Baganator for their optional [window skins](WINDOW-SKINS.md).
 
 ## Install
 
@@ -25,12 +25,13 @@ BANZAI UI is a complete ElvUI-based look for World of Warcraft: a bamboo constru
 
 ## First steps
 
-Nothing is applied automatically. On a fresh character BANZAI UI loads, registers its settings and waits for you.
+From 1.6.0 BANZAI sets itself up once on every character that has it enabled. Your current ElvUI, Details and tracker setup is saved first.
 
-1. Open the settings: ElvUI options > **BANZAI**, or type `/banzai`.
-2. On **HOME** press **Apply / repair Banzai** (the confirmation reads *APPLY BANZAI* and lists what will change). Your current ElvUI, Details and tracker setup is saved first.
-3. Reload when asked. Everything after that applies immediately except a few settings whose description says *A reload applies it*.
-4. `/banzai status` prints the version and the current state in chat.
+1. Log in. BANZAI applies itself (out of combat) and asks one question: **Reload now**. It asks this only once per character. Later logins find BANZAI in place.
+2. Prefer to do it by hand? Type `/banzai autoapply off` (or untick **Set BANZAI up by itself on every character** on **HOME**), then press **Apply / repair Banzai** on **HOME** when you are ready.
+3. A character you put back with **Restore pre-Banzai settings** stays as it is until you apply BANZAI on it again.
+4. Reload when asked. Everything after that applies immediately except a few settings whose description says *A reload applies it*.
+5. `/banzai status` prints the version and the current state in chat.
 
 To go back at any time: **BACKUP & RESTORE** > **Restore pre-Banzai settings**, or `/banzai restore`. See [RESTORE-PRE-BANZAI.md](RESTORE-PRE-BANZAI.md).
 

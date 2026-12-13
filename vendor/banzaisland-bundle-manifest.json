@@ -1,0 +1,894 @@
+{
+  "name": "BanzaiSland",
+  "folder": "BanzaiSland",
+  "version": "1.1.0",
+  "purpose": "Bundle-ready BanzaiSland addon folder for the BANZAI UI editions (ElvUI 1.6.0, EllesmereUI 1.2.0). Vendor dist/bundle/BanzaiSland/ unchanged; check it with: node tools/build-bundle.js --verify <vendored BanzaiSland folder> <this manifest>.",
+  "source": {
+    "repository": "https://github.com/HardkorhPVP/BanzaiSland",
+    "path": "addons/BanzaiSland",
+    "branch": "release/1.1.0",
+    "commit": "a470dd26b0f40ed3f7ae0281ad03ef03e948f9b3",
+    "commitDate": "2026-12-12T18:15:06-06:00"
+  },
+  "interfaces": {
+    "BanzaiSland_Mainline.toc": [
+      120107,
+      120105,
+      16001
+    ],
+    "BanzaiSland.toc": [
+      16001,
+      120107,
+      120105
+    ]
+  },
+  "savedVariables": [
+    "BanzaiSlandDB"
+  ],
+  "savedVariablesPerCharacter": [
+    "BanzaiSlandCharDB"
+  ],
+  "curseProjectId": "1793377",
+  "website": "https://hardkorhpvp.cloud",
+  "api": {
+    "addonVersion": "BanzaiSlandAPI.addonVersion / GetAddonVersion() / IsAddonVersionAtLeast(v)",
+    "extensionApiVersion": 1,
+    "runningCopyMarker": "BanzaiSlandLoaded = { addon, version }"
+  },
+  "zip": {
+    "file": "BanzaiSland-1.1.0.zip",
+    "bytes": 4391424,
+    "sha256": "8988dcab5039781811d19d179cbd7b0bbe83395dbff66597459179f2d78be731"
+  },
+  "fileCount": 169,
+  "totalBytes": 14035316,
+  "treeSha256": "a85d1a354a6607b2ed2e5467444f3f849e367a753d3f76f7dd045d75f8ae6769",
+  "treeSha256Rule": "sha256 of the concatenated lines \"<file sha256>  <path>\\n\" in the order of files[]",
+  "files": [
+    {
+      "path": "BanzaiSland/Actions.lua",
+      "bytes": 4331,
+      "sha256": "8f5d1c396664839a14c5bd36a2cba5be764ab9548281000dc56aa65516f5a7e0"
+    },
+    {
+      "path": "BanzaiSland/Activities.lua",
+      "bytes": 26061,
+      "sha256": "890e312d5d0c33f4aadf5e650b774b3893316cc88e4b3170b07a11c8672df393"
+    },
+    {
+      "path": "BanzaiSland/Alerts.lua",
+      "bytes": 22539,
+      "sha256": "cc1cb17751f4532525c8cfb93abea7e8d496e4740c6d9c12a10d418b7f9b7de4"
+    },
+    {
+      "path": "BanzaiSland/BanzaiSland.toc",
+      "bytes": 1605,
+      "sha256": "8534a6ebad13d32f02b45233809a671ac06187f62c89a97b53e2408ab37d8f83"
+    },
+    {
+      "path": "BanzaiSland/BanzaiSland_Mainline.toc",
+      "bytes": 1605,
+      "sha256": "6897098fcca7fa08f35c49366306a2c8470da1d16546d638f4799e9c1584f626"
+    },
+    {
+      "path": "BanzaiSland/Bindings.xml",
+      "bytes": 902,
+      "sha256": "74181b6d20ae5192f3db6415ce7f8c6357018a2c63a39559642e6ae6b49224dd"
+    },
+    {
+      "path": "BanzaiSland/Builder.lua",
+      "bytes": 17534,
+      "sha256": "989eaf2e4996b579f234e0521aaedfcef37514a52a238a1c4b3fea72145b32c8"
+    },
+    {
+      "path": "BanzaiSland/Bundle.lua",
+      "bytes": 6548,
+      "sha256": "0766af38a4a0149c3e5fa5a8b1472e6abd77b8630339ae967949ee017444c532"
+    },
+    {
+      "path": "BanzaiSland/CHANGELOG.md",
+      "bytes": 9089,
+      "sha256": "896913a8be5c0c6867edf93c11aa9d7a733a3afbffb71eb64ff9e533e271f024"
+    },
+    {
+      "path": "BanzaiSland/CatchUp.lua",
+      "bytes": 16641,
+      "sha256": "6964a8d2d177cb460d436354f8bda1ad65b4b966e4ab162179dd21df743a3edb"
+    },
+    {
+      "path": "BanzaiSland/Client.lua",
+      "bytes": 1165,
+      "sha256": "39c3e5b1bcb1c7073fd757a5577a9bc1d7d00f98a997a02f26f0090b1632a893"
+    },
+    {
+      "path": "BanzaiSland/Confirmations.lua",
+      "bytes": 25501,
+      "sha256": "583cfafaf6f151e9db60f2a9ceb71be92629f8b03ffd012fb9c1fee752c11086"
+    },
+    {
+      "path": "BanzaiSland/Core.lua",
+      "bytes": 59771,
+      "sha256": "de72c4eb2dbdfc8b0e2222d5cc96b56b10cd459877ad82d1f4a3a47b6c194d88"
+    },
+    {
+      "path": "BanzaiSland/Developer.lua",
+      "bytes": 1740,
+      "sha256": "351a294385741efdf13f2e1f5317a907c91818970aa219a92096392f3bac9af4"
+    },
+    {
+      "path": "BanzaiSland/Extensions.lua",
+      "bytes": 45214,
+      "sha256": "ed4f1c2d2794868e1411501d1d8d4ded58d055cc7259d2006eac8e556c30a5b2"
+    },
+    {
+      "path": "BanzaiSland/Extras.lua",
+      "bytes": 21648,
+      "sha256": "e934672b58ad74c62983a677e610a5370a878985f4115c5f21df03dfaa5a725a"
+    },
+    {
+      "path": "BanzaiSland/FontBakeoff.lua",
+      "bytes": 14632,
+      "sha256": "4bcdaeed2286edd66fb762b13198d506323c04819e50566967f09f2e18f293b3"
+    },
+    {
+      "path": "BanzaiSland/Group.lua",
+      "bytes": 9267,
+      "sha256": "143cc5aadb8b93242a90b6cc24fbc5dd2eb0559539b28ed2473411adaa231c29"
+    },
+    {
+      "path": "BanzaiSland/Guard.lua",
+      "bytes": 6329,
+      "sha256": "adcf57ab92a52860b4201a64450a307c88b4821fb7628f152e9d4baa77fd3aaf"
+    },
+    {
+      "path": "BanzaiSland/Instance.lua",
+      "bytes": 14683,
+      "sha256": "f07e3a7fa355b0ba8f16a414e87e500741073afeefb37e771c015df592324677"
+    },
+    {
+      "path": "BanzaiSland/Island.lua",
+      "bytes": 119594,
+      "sha256": "2dd877cde38b0953256032334017fc670f64bb55c9f9960108413de31ecc47bb"
+    },
+    {
+      "path": "BanzaiSland/Keys.lua",
+      "bytes": 4250,
+      "sha256": "57a745c09179c295112c1576a620e0ff4b1161a04e55ae885ef462ed5c9bc68b"
+    },
+    {
+      "path": "BanzaiSland/LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "BanzaiSland/LICENSING.md",
+      "bytes": 391,
+      "sha256": "a1bc947ff3eb4911ab7cd7eec3ffb0d489e47fc6e5afb1c1794ed47cff27c793"
+    },
+    {
+      "path": "BanzaiSland/Launcher.lua",
+      "bytes": 5197,
+      "sha256": "7fda95bf771a09878cc031ae0a4ddea13402c4550da18eb0d37bf20a5405022c"
+    },
+    {
+      "path": "BanzaiSland/Legacy.lua",
+      "bytes": 5976,
+      "sha256": "d672bb3834d08be9a27687935379057f4837359959f7d25c28d0b867cd6374fd"
+    },
+    {
+      "path": "BanzaiSland/LegacyChallenges.lua",
+      "bytes": 16813,
+      "sha256": "fd79b9ac53e9c57172af0ad0353523ab5b269094c769a499ee0edbfb3d6a9c25"
+    },
+    {
+      "path": "BanzaiSland/Live.lua",
+      "bytes": 18481,
+      "sha256": "57195190498a73e1cf78e79f4185f60084a1c564a69a918b70380d16e3eb0137"
+    },
+    {
+      "path": "BanzaiSland/Locale.lua",
+      "bytes": 1406,
+      "sha256": "9e5c6af7f1ca2b104f4ff6f923ecccc7f13626692270b43b3cbd3899f25a7425"
+    },
+    {
+      "path": "BanzaiSland/Locales/Template.lua",
+      "bytes": 51243,
+      "sha256": "9414177a2a4cb8d576f22f404c428bdab225ec356e1545a784f384bf81c03f8d"
+    },
+    {
+      "path": "BanzaiSland/Locales/deDE.lua",
+      "bytes": 81434,
+      "sha256": "c7ec1c5d0fce1849ab552632dd28ae0832c741a67ff2fa2b7a6e0ce5daf45d9c"
+    },
+    {
+      "path": "BanzaiSland/Locales/esES.lua",
+      "bytes": 81781,
+      "sha256": "8254f9abb3c06f6506bad5f7f739d1fa7fe679bf71f83ed5cd740174b03c722a"
+    },
+    {
+      "path": "BanzaiSland/Locales/esMX.lua",
+      "bytes": 81820,
+      "sha256": "94842828cd515e0bd1366758d13ac72e7b7349869bbd8406c29a0e2738166429"
+    },
+    {
+      "path": "BanzaiSland/Locales/frFR.lua",
+      "bytes": 78986,
+      "sha256": "7bbdfe0e32a6d55abb016db43bff2c91fddcf358452bc76459709fae96b4735e"
+    },
+    {
+      "path": "BanzaiSland/Locales/koKR.lua",
+      "bytes": 83350,
+      "sha256": "d2b137c0b7b098d56bcb027a99c7eaea5365da9d73595100b8eaccbd1160b215"
+    },
+    {
+      "path": "BanzaiSland/Locales/ptBR.lua",
+      "bytes": 80642,
+      "sha256": "e6904a3f45876f8778fe839f6378d3c6ef8eb8c006ec8b6f0fcd72043df5c110"
+    },
+    {
+      "path": "BanzaiSland/Locales/ruRU.lua",
+      "bytes": 99505,
+      "sha256": "4d83092a51b046e4963ceca6c7ec1a965a99af1d259bcb3c0118de1e092a537a"
+    },
+    {
+      "path": "BanzaiSland/Locales/zhCN.lua",
+      "bytes": 74177,
+      "sha256": "ae0d3ae0f8bac22473d845ae4b28a01466d709bcfffe749cb9f7d8c813d7a0b9"
+    },
+    {
+      "path": "BanzaiSland/Locales/zhTW.lua",
+      "bytes": 74337,
+      "sha256": "2e5842ce48308823c6d244c072334dff4493a8f91af32023814de12a0f2536ae"
+    },
+    {
+      "path": "BanzaiSland/Loot.lua",
+      "bytes": 61397,
+      "sha256": "eb866dcbc654b9f5fec08b83a31e64c5bb9f51895cf2fe6621ff3c2a9df3de42"
+    },
+    {
+      "path": "BanzaiSland/Media/Alert.tga",
+      "bytes": 16428,
+      "sha256": "2da281c15b8a918596569f81563499a2383394318993462c8f4d908b05272540"
+    },
+    {
+      "path": "BanzaiSland/Media/Armor.tga",
+      "bytes": 16428,
+      "sha256": "b2842e2e679aeb7d05f85b17cc9dd1b79a87666000894c2be08e8552fa331815"
+    },
+    {
+      "path": "BanzaiSland/Media/Arrow.tga",
+      "bytes": 16428,
+      "sha256": "43e0da5ada722a3fc7c56653e86ab383c02ee067b4f0b94fcaf568a131059920"
+    },
+    {
+      "path": "BanzaiSland/Media/Bag.tga",
+      "bytes": 16428,
+      "sha256": "defb8ff2dd8bf7827431a1c4ab618f861e6f900b94e60f23fa4aecfb4c70e944"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/BanzaiIcon.tga",
+      "bytes": 262162,
+      "sha256": "01bc8099ed37f973d7c749f2456d72857b73abfe9de91f59cf7d325770d01534"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/BanzaiWordmark.tga",
+      "bytes": 262162,
+      "sha256": "a6a7412418728f68b731ed162cfae52a5a02c0c98b62dd76d9f5221acba3c0ea"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/FONT-NOTICES.txt",
+      "bytes": 4675,
+      "sha256": "c570bd6e3f5daf5f05245d850afe7faab2a15baa84f5fd51841435616fcbd6bd"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/NinjaNaruto-readme.txt",
+      "bytes": 2939,
+      "sha256": "47896f7dc10d519e633bbb316b7a293a0c375e90ad21c5e7210d8e78914d6512"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/OFL.txt",
+      "bytes": 4431,
+      "sha256": "16b2588450ed941b8d72adf5295352aa6cd190f8c9166d9f430253a938bd63e5"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/OsakaSans-1001fonts-FFC-EULA.txt",
+      "bytes": 2423,
+      "sha256": "fe6e3b3fd9560daca31a2d2e2a32402e328594e70f101788cba80ad163940d63"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/RyujinAttack-README.txt",
+      "bytes": 469,
+      "sha256": "95c3c8c134665ab88d6a26e47e54acca6426b34dbd31341bf017b2657601ba49"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/RyujinAttack.otf",
+      "bytes": 501400,
+      "sha256": "a6d8aa6b08da6bef1b7a94f574dd92983477b1f282c94b350956578f627c06ac"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/Sekaiwo-READ-ME.txt",
+      "bytes": 248,
+      "sha256": "ed944a75031c96a8f1d1eea36e4a2b19e6420b5523657fe8d5178dba50b73d86"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/Sekaiwo-Regular.otf",
+      "bytes": 62468,
+      "sha256": "c3d71f31790becff50f42292d8edcb3123ac0a165c8ff196d6795e5eae17ccb6"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/Shojumaru-Regular.ttf",
+      "bytes": 71672,
+      "sha256": "8607110ef45da664861c72d95fb804c3609169ebfd2a380cb47b353a7b241c75"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/Xangda Shiny.ttf",
+      "bytes": 248320,
+      "sha256": "13d7561e1a52658f7bbec8e12282f629c9ada5c00bc0b88b7d51ef1c9dadb87f"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/go3v2.ttf",
+      "bytes": 21872,
+      "sha256": "8bb0d23e78dc94851b86732c28b9e0da1724893ba9301483bfdfcea50c19fac4"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/njnaruto.ttf",
+      "bytes": 19160,
+      "sha256": "d7dac597f70d9e53bc6617e364c5f4e705767ea8be2c678995249cfe179d9335"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Fonts/osaka-re.ttf",
+      "bytes": 12484,
+      "sha256": "79f10ac3196dcdb5925504315c648cab9df286994da4f8d49156e016d01f5d4d"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/class-provenance.json",
+      "bytes": 2373,
+      "sha256": "04136e12f7317848b3f310cdab5cc6cdaacf9a795fbdbde5886a7bdec39f2158"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/deathknight.tga",
+      "bytes": 262162,
+      "sha256": "98af9b332713118b1958fe29f6e39d0a5d0b30f5a294b212686095fb81f6a6c5"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/demonhunter.tga",
+      "bytes": 262162,
+      "sha256": "6c31fa8ab95a87e51d085def84c768caaccf7739ac22f8976996b8ab80014140"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/druid.tga",
+      "bytes": 262162,
+      "sha256": "0662d85a187a02761eb74a76da34821eaec435657d14c1634e5e2b9dcde62298"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/evoker.tga",
+      "bytes": 262162,
+      "sha256": "58d3ae8a163b236188412534625edbf9b695c0f2b89efba113f7927e9abbe46e"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/hunter.tga",
+      "bytes": 262162,
+      "sha256": "ca7d3683ff6f7e422609c6631fcf4db95d3c98f335d16830f5c6207002d2b0c6"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/mage.tga",
+      "bytes": 262162,
+      "sha256": "23e7d34f29c2f5e2fb604df7f3f9224d67cbf499104e655430faddb00c7b5393"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/monk.tga",
+      "bytes": 262162,
+      "sha256": "9f0d05bfea94ef8a6783a7eb8121209ff789a05f183401548f96887c9b951d4c"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/paladin.tga",
+      "bytes": 262162,
+      "sha256": "61c4933f6e9497915befda5f6a7617da6d3c27c2c1b2598cf13ebc7c3a7f86cf"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/priest.tga",
+      "bytes": 262162,
+      "sha256": "7a0315513ceb0ba0bb3f7791ffa78e95421e6228a8a69e7f2e0ea09574a67852"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/rogue.tga",
+      "bytes": 262162,
+      "sha256": "f68dbe43286dcef5bf944b1d866747721488a9a33cf1032d7519be4c6bef265d"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/shaman.tga",
+      "bytes": 262162,
+      "sha256": "5eed02007cd77511b917d2841fe578560c375e2947bf44593a9163127d73c423"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/warlock.tga",
+      "bytes": 262162,
+      "sha256": "c5b20decc2821c6e9dcfbbfe588ae87c605fd55bbf70566c7a292eb1bf70bb1f"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Identity/warrior.tga",
+      "bytes": 262162,
+      "sha256": "f72aa70dba6d2668360d8ea3f141546360089eeca75eb430eb5015a32bed7db9"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/ParchmentCorners.tga",
+      "bytes": 65554,
+      "sha256": "0bc967446b727493f04a55de31d430ca26f5c03e091335efe9788b2357a3e4f9"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/ParchmentEdge.tga",
+      "bytes": 524306,
+      "sha256": "d0dee127bf0df164be9de8f150da1d175e56af7a70c894be29b3d15013a553b5"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/ParchmentTile.tga",
+      "bytes": 2097170,
+      "sha256": "58921dec2ebb521dcebea8dafebb91a465dc887e244cb5c926efd953cb35d515"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/RopeTie.tga",
+      "bytes": 262162,
+      "sha256": "fdac9bfbd9ea66a09b99041c70a093bb131968d97e97525ad63840f36f5f9e6a"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/Stalk.tga",
+      "bytes": 524306,
+      "sha256": "042583425b499708a7fd699f0be5dace12b411950efd493e1cce1e37d852f9d1"
+    },
+    {
+      "path": "BanzaiSland/Media/Banzai/StalkEnd.tga",
+      "bytes": 262162,
+      "sha256": "6bb58b2f88092e77e8d7c0eb1f9fbeb88e9bb49f7a1fec31f643c93f99939a30"
+    },
+    {
+      "path": "BanzaiSland/Media/Bell.tga",
+      "bytes": 16428,
+      "sha256": "22dc675944861c7a742dfdda657e203da8f797b3ea28d5fc568620d40a3df903"
+    },
+    {
+      "path": "BanzaiSland/Media/BellOff.tga",
+      "bytes": 16428,
+      "sha256": "92434cb63d2f86c5146b65b8b5416a8f00f4950f9873b340f5134ef584967490"
+    },
+    {
+      "path": "BanzaiSland/Media/Bolt.tga",
+      "bytes": 16428,
+      "sha256": "0bac0417d99853c4278c62112c62133fc341ee41047c67fb3a3c5ff8f9e840bf"
+    },
+    {
+      "path": "BanzaiSland/Media/Book.tga",
+      "bytes": 16428,
+      "sha256": "2e1c8f516a7250652a4c22185bacebf2ebe3ee37fe4a3c27145beaecdd7066db"
+    },
+    {
+      "path": "BanzaiSland/Media/Chat.tga",
+      "bytes": 16428,
+      "sha256": "3a74feba80cf1aad52530287349d4528b89c2c6390f97c40b6a5a347319353a5"
+    },
+    {
+      "path": "BanzaiSland/Media/Check.tga",
+      "bytes": 16428,
+      "sha256": "01bdeb152ae981f7b5569305316b293c7f475116015483653f9a7637d4a9baa9"
+    },
+    {
+      "path": "BanzaiSland/Media/Chest.tga",
+      "bytes": 16428,
+      "sha256": "b4cbb8990a5e559812de5df344dcf1cadfab373b8f45aa451c06131add9a8a77"
+    },
+    {
+      "path": "BanzaiSland/Media/Chevron.tga",
+      "bytes": 16428,
+      "sha256": "0f6d103bb106a561fa780225084f96521083494ed2fd99c3c02351e06122b976"
+    },
+    {
+      "path": "BanzaiSland/Media/Circle.tga",
+      "bytes": 65580,
+      "sha256": "9546074d8a562b458af9535a4b55e9ddc7b59886220822b4157cb37a6842a883"
+    },
+    {
+      "path": "BanzaiSland/Media/Clock.tga",
+      "bytes": 16428,
+      "sha256": "5b72cac4c9174153f8ae42c4e54269fb6f05e1792eb3640aa1c2e34531feb80d"
+    },
+    {
+      "path": "BanzaiSland/Media/Close.tga",
+      "bytes": 16428,
+      "sha256": "e6c63d04743f7d42c392ac57644f72598f15efac89ee32101e4230e2e89ff993"
+    },
+    {
+      "path": "BanzaiSland/Media/Coin.tga",
+      "bytes": 16428,
+      "sha256": "ae222c77ab6adcd31e3cf8060315990f7f61204bb39ac5460cb4fdada2f7d7f3"
+    },
+    {
+      "path": "BanzaiSland/Media/Compass.tga",
+      "bytes": 16428,
+      "sha256": "92108a08b7619cca0797cb3cfb362a1d02beb16bd613f3625c1eb1e237df4c52"
+    },
+    {
+      "path": "BanzaiSland/Media/Corner.tga",
+      "bytes": 65580,
+      "sha256": "f19ec1e2ec485f661c6df52549d8b05f3f970fa292fae7b2373097cfdeac5f4a"
+    },
+    {
+      "path": "BanzaiSland/Media/CornerBronze.tga",
+      "bytes": 1048620,
+      "sha256": "bb1f1687ebbae28021206554dce39f05a7ad0d5c8fa7f5c934418821479587c0"
+    },
+    {
+      "path": "BanzaiSland/Media/CornerRing.tga",
+      "bytes": 524306,
+      "sha256": "3076e4b34e7870337fdfd6fa8c8bdbc1a756b8b5f6915a85e24063f61b1e5fde"
+    },
+    {
+      "path": "BanzaiSland/Media/Crown.tga",
+      "bytes": 16428,
+      "sha256": "b13d67aec31d53a8aec027808477e453afe222086f7c51506a456c3421e274e3"
+    },
+    {
+      "path": "BanzaiSland/Media/Cup.tga",
+      "bytes": 16428,
+      "sha256": "ddcb0ea73c0965840b3ee944b888202cd8ec0988b8c95c4934493e121a70e57f"
+    },
+    {
+      "path": "BanzaiSland/Media/Door.tga",
+      "bytes": 16428,
+      "sha256": "ce927abc30a6c8369d98bb50ad7b50ef6fdc42c893ae75ad73b9c1313c6e9681"
+    },
+    {
+      "path": "BanzaiSland/Media/Drop.tga",
+      "bytes": 16428,
+      "sha256": "1f78d33a4f5bf0556dd6dddcc2b1bd71397039c9941fd9d874d353eeed19f2f1"
+    },
+    {
+      "path": "BanzaiSland/Media/Eye.tga",
+      "bytes": 16428,
+      "sha256": "524c70aa47f2ad5b173d90e98b57bdc2996442e0810fd1203d284bcf830ab7ff"
+    },
+    {
+      "path": "BanzaiSland/Media/Fish.tga",
+      "bytes": 16428,
+      "sha256": "23924edf64ba19b48ea99d371526f8b2ec7bf30d7cde3bb592b22f000d2a113a"
+    },
+    {
+      "path": "BanzaiSland/Media/Flag.tga",
+      "bytes": 16428,
+      "sha256": "c1ef900b3ab60f9a982235113e6089feab3ad628cbb48e84ab572c0d3fdea88f"
+    },
+    {
+      "path": "BanzaiSland/Media/Flame.tga",
+      "bytes": 16428,
+      "sha256": "039134574177aa714d431c95cf019c173a3c6419e492a43a84f3f6469118e057"
+    },
+    {
+      "path": "BanzaiSland/Media/Flask.tga",
+      "bytes": 16428,
+      "sha256": "e2719d26b8152c3927d5aee42a5252ce48df7e29535d8b6074a662a869751636"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/CREDITS.txt",
+      "bytes": 296,
+      "sha256": "af70cdab207d319230f84576febfc3ff0b6435dce78709cf6ce1ac4af40e3728"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/LICENSE-OpenSans-Apache-2.0.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/OFL.txt",
+      "bytes": 4129,
+      "sha256": "bcb664274484e092a4e9fe6a5110787ad099758b705b06a435934dab19c00fd2"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/OpenSans-Bold.ttf",
+      "bytes": 224592,
+      "sha256": "5894a3649b213cf5b2d673b6e7a871815fd1d120fa68a463592f27db14eae323"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/OpenSans-ExtraBold.ttf",
+      "bytes": 222584,
+      "sha256": "0fcbdb5cbeea00ae532352c7c94a7d288ebc911ba85f4d595012032dcab64ba8"
+    },
+    {
+      "path": "BanzaiSland/Media/Fonts/OpenSans-Medium.ttf",
+      "bytes": 129948,
+      "sha256": "bf3dc3e49f1b9dbee1177e61895e429aaa153bc7793d5bcc342de6ea81c5931d"
+    },
+    {
+      "path": "BanzaiSland/Media/Gear.tga",
+      "bytes": 16428,
+      "sha256": "cbb4c97109ee1485ff6f4bd528104c78c41d2221c588f2ae618bfa52af20c78a"
+    },
+    {
+      "path": "BanzaiSland/Media/Gem.tga",
+      "bytes": 16428,
+      "sha256": "db09ffd46635858eb6ece81117ecf69ad8ff50bd4705bac20aa65a0d30febe26"
+    },
+    {
+      "path": "BanzaiSland/Media/Hammer.tga",
+      "bytes": 16428,
+      "sha256": "59c2f8d19d7ea3551a4d3bcc416f1fb3c08cf2bbc66e1235495268ca72b6b203"
+    },
+    {
+      "path": "BanzaiSland/Media/Heart.tga",
+      "bytes": 16428,
+      "sha256": "3804ba7a6d5ba83779d2ce94ef65bf57b30eb15f66fa3319d698e2b389232fcf"
+    },
+    {
+      "path": "BanzaiSland/Media/Herb.tga",
+      "bytes": 16428,
+      "sha256": "ae7dc84da7e4cead6434d43651bad243ee041f0a4382ee674b7c6ec2133a7bee"
+    },
+    {
+      "path": "BanzaiSland/Media/Home.tga",
+      "bytes": 16428,
+      "sha256": "8286b5983e89139b065427871dd4ab086ea0798752acb063b0b8f6297ebdf00d"
+    },
+    {
+      "path": "BanzaiSland/Media/Hourglass.tga",
+      "bytes": 16428,
+      "sha256": "4805bd61006e60b612a3f6f6940a9a912f0230f914a1b260f17da214e1a4ad0b"
+    },
+    {
+      "path": "BanzaiSland/Media/Icon.tga",
+      "bytes": 65580,
+      "sha256": "378bfa26205bd24c19532fbba6ba81da9fd003d4a53e268b57850944dd7de8bb"
+    },
+    {
+      "path": "BanzaiSland/Media/Key.tga",
+      "bytes": 16428,
+      "sha256": "dff92aa52379be497b05b22b02b91f89f8faa1c60fd0653e537a0df2052586df"
+    },
+    {
+      "path": "BanzaiSland/Media/Mail.tga",
+      "bytes": 16428,
+      "sha256": "2856ee18a055f1464a9e2efa1f7b4fc1f8adf1e6363b78fb0ded8584b1886397"
+    },
+    {
+      "path": "BanzaiSland/Media/Moon.tga",
+      "bytes": 16428,
+      "sha256": "3fd8722e1dee6b74ee5a014475124f2d57abcad1e10fb7679e2f3503034ad531"
+    },
+    {
+      "path": "BanzaiSland/Media/Nav.tga",
+      "bytes": 16428,
+      "sha256": "0f99ed5c2d850f060f66004d5c50c18c9219fb52ae4c8f444aaec2e0105b29fc"
+    },
+    {
+      "path": "BanzaiSland/Media/Ore.tga",
+      "bytes": 16428,
+      "sha256": "eb7d81dd304f138a1c09fcf86507a25e7dbc57c3935592e65811e939a07d8c5c"
+    },
+    {
+      "path": "BanzaiSland/Media/Pad.tga",
+      "bytes": 16428,
+      "sha256": "f6823846f8b62a8332715708432d011448249234694d6b6a843906784b58755d"
+    },
+    {
+      "path": "BanzaiSland/Media/Paw.tga",
+      "bytes": 16428,
+      "sha256": "252df0c67295e2b8b785a298d801cc9b81aa75456a3ebb9db923056274627566"
+    },
+    {
+      "path": "BanzaiSland/Media/Person.tga",
+      "bytes": 16428,
+      "sha256": "adb37a89aa958be796ccffbeb97c3e713fef8095b13ab9a17f89ae970a3ccbbf"
+    },
+    {
+      "path": "BanzaiSland/Media/Pin.tga",
+      "bytes": 16428,
+      "sha256": "384f2040e657c8f3af6e6e71a6f6a6be3d640f3729da63e4d00960b55f6f14a9"
+    },
+    {
+      "path": "BanzaiSland/Media/Plane.tga",
+      "bytes": 16428,
+      "sha256": "98b385a41f3c435cda6c9b56765b0ee887ac3942738d7d47c203c26c8328c2cb"
+    },
+    {
+      "path": "BanzaiSland/Media/Plus.tga",
+      "bytes": 16428,
+      "sha256": "afba7e81ac8e305eecb98c6fe7efa4ac5428de7fec089624963201cdfaeb777c"
+    },
+    {
+      "path": "BanzaiSland/Media/Potion.tga",
+      "bytes": 16428,
+      "sha256": "adb4e9c24c68055d7dbef40f1361fb8f14ca0cfed45cb2d0249ac173253070cf"
+    },
+    {
+      "path": "BanzaiSland/Media/Pouch.tga",
+      "bytes": 16428,
+      "sha256": "1e902c39f6dcf7888af75645ff6e342e6178be2505257c99c179c6f438ff400b"
+    },
+    {
+      "path": "BanzaiSland/Media/Power.tga",
+      "bytes": 16428,
+      "sha256": "85fcd860c0ae818b420d61c2055c78f546a4d4d831dfd4f6c762a9694059d998"
+    },
+    {
+      "path": "BanzaiSland/Media/Quiver.tga",
+      "bytes": 16428,
+      "sha256": "c26e5cad640a8565d212803cc75a064a76e38ff4d3d4a8cc017be1fc44ef4403"
+    },
+    {
+      "path": "BanzaiSland/Media/RingCorner.tga",
+      "bytes": 65580,
+      "sha256": "c17776dd6aa771828de48ac90e3c72dc593dc4485879da4e46deb4b789c2c378"
+    },
+    {
+      "path": "BanzaiSland/Media/Scroll.tga",
+      "bytes": 16428,
+      "sha256": "033114707a7e8a76fa691f0bf0d94d44017716ecfa73383e0e7ad70a9ef95e4c"
+    },
+    {
+      "path": "BanzaiSland/Media/Shield.tga",
+      "bytes": 16428,
+      "sha256": "8bf4b966978a85f028f8ffe6de7002ddcffec051789bb05d49f5b206bed565fe"
+    },
+    {
+      "path": "BanzaiSland/Media/Shuriken.tga",
+      "bytes": 16428,
+      "sha256": "564d68b9059e1a1b47347f6af5972c1a53ff8a9e117ea7cb2b4a6b5466117dde"
+    },
+    {
+      "path": "BanzaiSland/Media/Skull.tga",
+      "bytes": 16428,
+      "sha256": "a10f57af706d6eafaf01f8d105a4ef1edf49a184b587b7eabfb990aced6d0ad6"
+    },
+    {
+      "path": "BanzaiSland/Media/Snowflake.tga",
+      "bytes": 16428,
+      "sha256": "203dc1fece88862f67ae44227831ce0396af2e9ec7ba35af62dcb483c5551866"
+    },
+    {
+      "path": "BanzaiSland/Media/Speaker.tga",
+      "bytes": 16428,
+      "sha256": "7031b82eea9f1549fa25dde9471e03fc49b0316ef00f1b3f2f27a5ef590b5825"
+    },
+    {
+      "path": "BanzaiSland/Media/Star.tga",
+      "bytes": 16428,
+      "sha256": "e7f0ab167a35c4edddea73888cb9afcd213292aeee6f382204888bdd44bedf8a"
+    },
+    {
+      "path": "BanzaiSland/Media/Sword.tga",
+      "bytes": 16428,
+      "sha256": "3ff53d390c0b9f9eed573f5175f5607d816a7620cc3fd59c8fc67d68da427821"
+    },
+    {
+      "path": "BanzaiSland/Media/Tile.tga",
+      "bytes": 16428,
+      "sha256": "53d8b0f3a972a5b6561440d597a33288d005f7b0815973d10aa5b57cf92e8e19"
+    },
+    {
+      "path": "BanzaiSland/Movers.lua",
+      "bytes": 9691,
+      "sha256": "e29e9c6eb20be7163cf4089d43d20c704b659a919bca02b03ff5427c7555c8ec"
+    },
+    {
+      "path": "BanzaiSland/Nav.lua",
+      "bytes": 67243,
+      "sha256": "76025b7ec0ed35ea24569ad09f95ac9df42f276847a18e016efbb41ca79ef3b7"
+    },
+    {
+      "path": "BanzaiSland/Packages.lua",
+      "bytes": 41664,
+      "sha256": "dbb826e109963fbc6cbca4f503d6d015b17c5d959b5867f6f6da5d8eb8cb5e94"
+    },
+    {
+      "path": "BanzaiSland/PackagesUI.lua",
+      "bytes": 40967,
+      "sha256": "6830026f6daa214b485aa8a7b9fc8ad9b41210ae0d89ef221cdc0d32de6c10a5"
+    },
+    {
+      "path": "BanzaiSland/Pad.lua",
+      "bytes": 9432,
+      "sha256": "e4e4a6d597a7838e11fe306d0be6c04464a3d66d6220b79e77bc6494456fd7c4"
+    },
+    {
+      "path": "BanzaiSland/Polestar.lua",
+      "bytes": 19782,
+      "sha256": "1d8cb891c54eb595ad02565f26f16b772bcdbaee7f0b88ef1b63b40819d45217"
+    },
+    {
+      "path": "BanzaiSland/Preview.lua",
+      "bytes": 12014,
+      "sha256": "9c4e514522b5cbb7397b6bb49afc4564dab90ed158c2a57fbcc3e6b09334c4e5"
+    },
+    {
+      "path": "BanzaiSland/Prompts.lua",
+      "bytes": 42012,
+      "sha256": "7d6383e81631eb65b1fae2392f3a81e210d41156e915f82f3b7f5f6dc9cdc4df"
+    },
+    {
+      "path": "BanzaiSland/Quiet.lua",
+      "bytes": 11131,
+      "sha256": "a49fa9f300fc63ffa7c4bfcc9f96bc06b199ceac048e320619f1a0929e861b70"
+    },
+    {
+      "path": "BanzaiSland/README.md",
+      "bytes": 3359,
+      "sha256": "95ec6254749c45aa29ea2b9aa54046b598e8c4aec44899382ee2f1c90a231b06"
+    },
+    {
+      "path": "BanzaiSland/Renderer.lua",
+      "bytes": 23929,
+      "sha256": "c1704d5535644d83bbba6a5c0bcc5d430c18ffb003479944c5ff377960e48461"
+    },
+    {
+      "path": "BanzaiSland/Retail.lua",
+      "bytes": 31342,
+      "sha256": "431fc6245e5e12c030e70909f5c4234d2a277288bcc01c78014255138550680d"
+    },
+    {
+      "path": "BanzaiSland/RetailDialogue.lua",
+      "bytes": 24813,
+      "sha256": "2e98476d24a49ad21b77914c955a35a3054dd3b386d9d3c4d1fbb205ab303200"
+    },
+    {
+      "path": "BanzaiSland/RetailLoot.lua",
+      "bytes": 10440,
+      "sha256": "f946d93df99969ff11e83849f21d72fc11e6150fc44b78c1d79c31b64b8276d2"
+    },
+    {
+      "path": "BanzaiSland/RetailQueue.lua",
+      "bytes": 7281,
+      "sha256": "6406bff910da606adffea8b05ea2c8f6d562ccd89e41bb2cd6e498843db4b331"
+    },
+    {
+      "path": "BanzaiSland/Seals.lua",
+      "bytes": 27360,
+      "sha256": "2c57e19e2db93f0a42684a4210b44f36e6473030e7c4e4a74021e92ca05a5984"
+    },
+    {
+      "path": "BanzaiSland/Settings.lua",
+      "bytes": 162458,
+      "sha256": "0107b58e3c3359059fd3fbb15cdb0f43004df58afe68122d0bafee05e01859a3"
+    },
+    {
+      "path": "BanzaiSland/Shelf.lua",
+      "bytes": 10573,
+      "sha256": "d412e733cf162d310a989205dda111bd433aa5ba67ed72e2a774f4ce6ffdc583"
+    },
+    {
+      "path": "BanzaiSland/Talents.lua",
+      "bytes": 6327,
+      "sha256": "aa16e6e2ea69aebc690f31f74c40397449836cfc3d30bd3844d7d0a6c5060078"
+    },
+    {
+      "path": "BanzaiSland/Theme.lua",
+      "bytes": 30118,
+      "sha256": "b6f56f3b604b9ba012e7159ed3c64b8046a037d1904330f85c1d52ddbac4199d"
+    },
+    {
+      "path": "BanzaiSland/Toasts.lua",
+      "bytes": 25116,
+      "sha256": "12b0962c74847a68443bae48302e03a9f281eb5bec0c830ef2c61b62e138c01a"
+    },
+    {
+      "path": "BanzaiSland/Vendor.lua",
+      "bytes": 5728,
+      "sha256": "c56743f9b530da0d957cc3151e62df444b5122c14181a5943d20d4bce8c73763"
+    },
+    {
+      "path": "BanzaiSland/Voice.lua",
+      "bytes": 23893,
+      "sha256": "c1582b5a06bfbcae66469d9463ce6b2bd639396ed27036683fc9f40984c7d545"
+    },
+    {
+      "path": "BanzaiSland/Zone.lua",
+      "bytes": 9486,
+      "sha256": "b93753f378cf95112756004c6b9172d5afca1dd9f290bcd888f10ddcbcf0ec68"
+    },
+    {
+      "path": "BanzaiSland/docs/DEVELOPER.md",
+      "bytes": 5216,
+      "sha256": "9cec153c080d47ec751aece72c521edcbad17ec0339457e893363f3d619bcf63"
+    },
+    {
+      "path": "BanzaiSland/docs/EXTENSIONS.md",
+      "bytes": 40063,
+      "sha256": "117bc78b3587af3302dce816c6e173175a38335f9ed0f528e9e71ed006a63766"
+    }
+  ]
+}

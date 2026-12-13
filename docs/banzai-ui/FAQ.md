@@ -7,7 +7,7 @@ A complete ElvUI-based look: bamboo panels, a green -> emerald -> violet -> purp
 ElvUI and JiberishMedia (both installed separately; JiberishMedia has its own licence and is not in the zip). Details!, mMediaTag, Eltruism, JiberishIcons, Kaliel's Tracker and MinimapButtonButton are optional and used when present.
 
 **Nothing happened after I logged in.**
-That is intended. Nothing applies automatically. Open ElvUI options > BANZAI (or `/banzai`) and press **Apply / repair Banzai** on HOME.
+From 1.6.0 BANZAI sets itself up at a character's first login. Check `/banzai status` for these cases: the automatic setup is off (`/banzai autoapply on`); the character was restored (it stays off until **Apply / repair Banzai** on HOME); you were in combat (BANZAI waits until combat ends); or another UI that BANZAI does not run beside is loaded (BANZAI says so in chat and on HOME).
 
 **Will it overwrite my ElvUI profile?**
 BANZAI writes its own ElvUI profile and records the profile you were using first. **BACKUP & RESTORE > Restore pre-Banzai settings** switches back.
@@ -34,7 +34,7 @@ No. It carries the list under CHARACTER SYNC > WHAT SYNCS and nothing else; game
 With the Banzai tracker on, Kaliel's is hidden through its own visibility setting and restored when you turn the Banzai tracker off. Its files are not touched.
 
 **Is BanzaiSland required?**
-No. BanzaiSland is a separate addon. With both installed the integrated BANZAI SLAND launcher opens either addon's settings and BANZAI UI's small wordmark steps aside.
+It is included: from 1.6.0 the BANZAI UI zip has a `BanzaiSland` folder (BanzaiSland 1.1.0). With it enabled the integrated BANZAI SLAND launcher opens either addon's settings and BANZAI UI's small wordmark steps aside; without it BANZAI UI works and its own wordmark opens the settings. If you also had the standalone BanzaiSland from CurseForge / WowUp, you can remove that entry - your settings are kept. If BanzaiSland goes missing after that, update or reinstall BANZAI UI. `/banzai status` shows the BanzaiSland line.
 
 **Does it work on WoW Forever?**
 Yes, from 1.5.0: the same package installs on Retail 12.1.5 and on WoW Forever 1.60.1. See [WOW-FOREVER.md](WOW-FOREVER.md) for what is adapted there and what is still to be validated in live play (the healer layout, PvP).

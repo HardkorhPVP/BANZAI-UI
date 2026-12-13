@@ -224,10 +224,13 @@ test('1.3.5 nothing developer-like on screen by default (the OFF / CD / DEF / IN
 	expectEq(Preview:AnyShown(), false, 'no preview shown after login')
 	for _, key in ipairs(Preview.TYPES) do expectEq(Preview:Get(key), nil, key .. ': no preview sample built until asked for') end
 	for _, key in ipairs(Preview.SPLIT_TYPES) do expectEq(Preview:Get(key), nil, key .. ': no split sample built until asked for') end
+	-- (1.6.0-dev: the class resource bar's power strip - a fill of the primary power, the EllesmereUI edition's approved
+	-- choice - is no such strip: its two settings are named here, nothing else may match)
+	local ALLOWED = { previewState = 'previewState=NORMAL', resourceStrip = 'resourceStrip=INSIDE', resourceStripNumber = 'resourceStripNumber=true' }
 	for key, value in pairs(Theme.DEFAULTS) do
 		local k = string.lower(key)
 		for _, word in ipairs({ 'preview', 'debug', 'diagnos', 'dev', 'sample', 'test', 'strip' }) do
-			if string.find(k, word, 1, true) then expectEq(key .. '=' .. tostring(value), 'previewState=NORMAL', 'the only such setting names the samples\' state (' .. key .. ')') end
+			if string.find(k, word, 1, true) then expectEq(key .. '=' .. tostring(value), ALLOWED[key] or 'previewState=NORMAL', 'the only such settings name the samples\' state and the power strip (' .. key .. ')') end
 		end
 	end
 	local STRIP = { OFF = true, CD = true, DEF = true, INT = true, CC = true, DISP = true, GUI = true }
@@ -537,7 +540,7 @@ test('0.8.0 settings: PvP choices and the preview state are BANZAI settings (Cha
 	local D = Theme.DEFAULTS
 	expectEq(D.pvpCastColors and D.pvpDispelGlow and D.pvpDefensives, true, 'PvP switches on by default')
 	expectEq(D.previewState, 'NORMAL', 'preview NORMAL by default')
-	expectEq(Theme.VERSION, '1.5.3', 'version')
+	expectEq(Theme.VERSION, '1.6.0', 'version')
 	Theme:DB().pvpDefensives = false
 	Theme:DB().previewState = 'CC'
 	local out = Theme:Export()
@@ -2160,7 +2163,7 @@ test('1.0.0 AFK screen: the character turning in the middle, HUD hidden while it
 	expect(string.find(HK_Plain(f.where.text), 'LEVEL 80', 1, true) and string.find(HK_Plain(f.where.text), 'DORNOGAL', 1, true), 'level and zone')
 	expect(string.find(f.logo.path, 'BanzaiLogo', 1, true), 'BANZAI')
 	expect(string.find(HK_Plain(f.brand.text), 'UI BY HARDKORH', 1, true), 'UI BY HARDKORH')
-	expect(string.find(HK_Plain(f.version.text), 'BANZAI 1.5.3', 1, true), 'version')
+	expect(string.find(HK_Plain(f.version.text), 'BANZAI 1.6.0', 1, true), 'version')
 	expect(string.find(f.tree.path, 'BanzaiBonsai', 1, true), 'the bamboo tree')
 	expect(f.art and f.art.icon, 'the Fabled class art')
 	expect(f.glass.gradient and f.glass.gradient[2].a < 0.95, 'dark translucent glass')

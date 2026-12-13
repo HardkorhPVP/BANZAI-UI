@@ -91,6 +91,9 @@ function Methods:GetPushedTexture() return self.pushedTexture end
 function Methods:GetCheckedTexture() return self.checkedTexture end
 function Methods:SetStatusBarTexture(p) self.statusTexture = p self.fill = self.fill or New('Texture', nil, self) self.fill.path = p end
 function Methods:SetMinMaxValues(a, b) self.min, self.max = a, b end
+function Methods:SetStatusBarColor(r, g, b, a) self.barColor = { r, g, b, a } end -- 1.6.0-dev: the class resource bar
+function Methods:SetOrientation(o) self.orientation = o end
+function Methods:SetColorTexture(r, g, b, a) self.colorTexture = { r, g, b, a } end
 function Methods:SetValue(v) self.value = v end
 function Methods:GetRect() if self.rect then return unpack(self.rect) end end
 function Methods:GetEffectiveScale() return self.effectiveScale or 1 end
@@ -409,7 +412,9 @@ function Window:GetSegment() return self.segmento end
 function Window:SetDisplay(segment, attribute, sub) self.display = { segment, attribute, sub } end
 function Window:InstanceRefreshRows() self.rowsRefreshed = (self.rowsRefreshed or 0) + 1 end
 -- 1.3.0: Details' public bar settings call (re-anchors and refreshes the rows)
-function Window:SetBarSettings(height, _, _, _, _, _, _, _, iconfile, barstart, spacement, _, iconSizeOffset) self.barSettings = { height = height, icon = iconfile, start = barstart, spacing = spacement, iconSize = iconSizeOffset } self.barSettingsCalls = (self.barSettingsCalls or 0) + 1 end
+function Window:SetBarSettings(height, texture, class, _, background, _, _, alpha, iconfile, barstart, spacement, _, iconSizeOffset) self.barSettings = { height = height, icon = iconfile, start = barstart, spacing = spacement, iconSize = iconSizeOffset, texture = texture, class = class, background = background, alpha = alpha } self.barSettingsCalls = (self.barSettingsCalls or 0) + 1 end
+-- 1.6.0-dev (part 3c): Details' specialisation icon switch (BANZAI Weave rows)
+function Window:SetBarSpecIconSettings(on, file, fromOptions) self.specIcons = { on = on, file = file } end
 local function NewWindow(id)
 	return setmetatable({ meu_id = id, ativa = true, window_scale = 0.75, segmento = -1, row_info = { fixed_text_color = { 1, 1, 1, 1 } }, posicao = { normal = { x = 0, y = 0, w = 374, h = 179 } }, libwindow = { point = 'BOTTOM', x = 498, y = 0, scale = 0.75 }, snap = { [1] = 2 }, baseframe = New('Frame', 'DetailsBaseFrame' .. id, UIParent) }, Window)
 end

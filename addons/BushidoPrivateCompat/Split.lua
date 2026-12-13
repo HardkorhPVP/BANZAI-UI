@@ -213,18 +213,38 @@ function Split.ProfileLines()
 	return true, line.banzaiSpec == true
 end
 
--- true when this session runs BANZAI SPLIT (the choice and the profile agree)
+-- 1.6.0-dev (part 3b): the profile's split layer carries the Shotokan Player (BushidoPrivateRestore's marker: the
+-- Player's ElvUI frame sized and placed under BANZAI's Shotokan block)
+function Split.ProfileShotokan()
+	local line = Marker()
+	return (line and line.banzaiShotokan == true) and true or false
+end
+
+-- true when this session runs BANZAI SPLIT's frames (the choice and the profile agree). 1.6.0-dev (part 3b): the
+-- Shotokan layouts too - their Target / Focus / ToT / party are BANZAI SPLIT's; their Player is Shotokan.lua's
 function Split:Session()
 	if self.session ~= nil then return self.session end
 	local E = Engine()
 	if not (E and E.db) then return false end
-	self.session = (Active() and Theme:DB().frameStyle == 'SPLIT' and Split.ProfileSplit()) and true or false
+	local style = Theme:DB().frameStyle
+	-- (1.6.0 part 3e: WoW Forever has the Shotokan block too)
+	local shotokan = Theme.IsShotokan(style) and Split.ProfileShotokan()
+	local layer = (style == 'SPLIT' and Split.ProfileSplit() and not Split.ProfileShotokan()) or shotokan
+	self.session = (Active() and layer) and true or false
+	self.sessionShotokan = (self.session and shotokan) and true or false -- the Player's ElvUI frame is laid out for the block
 	return self.session
+end
+
+-- 1.6.0-dev (part 3b): the Player is the Shotokan block this session (its split hub, surfaces and lines are not built;
+-- decided with the session: another layout chosen meanwhile takes a reload, as every frame style)
+function Split:ShotokanPlayer()
+	return (self:Session() and self.sessionShotokan) and true or false
 end
 
 -- the style chosen (it becomes the session's at the next reload)
 function Split:Chosen()
-	return Theme:DB().frameStyle == 'SPLIT' and 'SPLIT' or 'CLASSIC'
+	local style = Theme:DB().frameStyle
+	return Theme.FRAME_STYLE_SET[style] and style or 'CLASSIC'
 end
 
 -- party / arena allies in the split construction this session
@@ -863,7 +883,10 @@ end
 -- the split frames that exist get their hub and surfaces (out of combat: their parents are secure)
 function Split:Build()
 	if not self:Session() or InCombatLockdown() then return false end
-	for _, key in ipairs(Split.ORDER) do BuildUnit(key) end
+	local shotokan = self:ShotokanPlayer() -- 1.6.0-dev (part 3b): the Player is Shotokan.lua's block
+	for _, key in ipairs(Split.ORDER) do
+		if not (shotokan and key == 'player') then BuildUnit(key) end
+	end
 	BuildPlain(Split.TOT.frame, Split.TOT.unit, 'tot')
 	if self:PartySplit() then
 		for i = 1, Split.PARTY.count do BuildPlain(Split.PARTY.prefix .. i, nil, 'party') end
@@ -887,7 +910,9 @@ function Split:Paint(entry)
 	local ramp = exists and entry.def and Split.UnitRamp(unit) or nil
 	if entry.health then
 		if entry.def then
-			Split.PaintSurface(entry.health, Split.HealthColors(ramp), Split.SURFACE_ALPHA)
+			-- 1.6.0-dev: the Player's health in BANZAI pink when chosen (BANZAI > APPEARANCE > PLAYER BARS)
+			local healthRamp = (ns.PlayerBars and ns.PlayerBars.HealthRamp) and ns.PlayerBars.HealthRamp(entry.frame, ramp) or ramp
+			Split.PaintSurface(entry.health, Split.HealthColors(healthRamp), Split.SURFACE_ALPHA)
 		else
 			Split.PaintSurface(entry.health, exists and Split.UnitColor(unit) or nil)
 		end

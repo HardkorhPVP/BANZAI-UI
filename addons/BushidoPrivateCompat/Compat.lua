@@ -230,7 +230,15 @@ local function Engine()
 	return engine and engine[1]
 end
 
+-- 1.6.0-dev (part 3d): beside an addon BANZAI does not run beside (Conflicts.lua) Banzai Art shows nothing at all
+local function Refused()
+	local conflicts = ns.Conflicts
+	return (conflicts and conflicts.Refused and conflicts.Refused()) and true or false
+end
+Compat.Refused = Refused
+
 local function Active()
+	if Refused() then return false end
 	local E = Engine()
 	return E and E.data and E.data:GetCurrentProfile() == PROFILE or false
 end
@@ -1484,7 +1492,7 @@ function Compat:GetTheme()
 	return Theme:DB().theme
 end
 
-local MODULES = { 'Tracker', 'CastHistory', 'ActionButtons', 'TargetPlate', 'Identity', 'Split', 'PvPFrames', 'CooldownBars', 'Tooltip', 'AFK' }
+local MODULES = { 'Tracker', 'CastHistory', 'ActionButtons', 'TargetPlate', 'Identity', 'Split', 'PvPFrames', 'CooldownBars', 'Tooltip', 'AFK', 'Resource', 'Meter' } -- 1.6.0-dev: Resource (the class resource bar); part 3c: Meter (the Details meters)
 local function RefreshAll(self)
 	self:Refresh()
 	for _, name in ipairs(MODULES) do
@@ -1674,6 +1682,7 @@ function Compat:Refresh()
 	self:UpdateBranding()
 	if ns.Bar and ns.Bar.Refresh then ns.Bar:Refresh() end
 	if ns.Health and ns.Health.Refresh then ns.Health:Refresh() end
+	if ns.PlayerBars and ns.PlayerBars.Refresh then pcall(ns.PlayerBars.Refresh, ns.PlayerBars) end -- 1.6.0-dev: the Player's health colour and fill
 	Theme:RefreshBarWeave() -- 1.5.1: the bar texture in use, on every bar BANZAI gave it to
 	-- 1.0.0: the tooltip glass and the AFK screen follow a profile switch at once (Backup & Restore)
 	if ns.Tooltip and ns.Tooltip.Refresh then ns.Tooltip:Refresh() end
@@ -1718,6 +1727,7 @@ local function SafeRefresh(module)
 end
 
 frame:SetScript('OnEvent', function(_, event)
+	if Refused() then return end -- 1.6.0-dev (part 3d): nothing is built or hooked beside a refused addon
 	if event == 'ADDON_LOADED' then
 		Compat:HookMinimapButtonBar()
 	elseif event == 'PLAYER_ENTERING_WORLD' then
